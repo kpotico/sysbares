@@ -448,6 +448,7 @@ export default function AdminScreen() {
                     <View style={styles.deleteItem}>
                       <View style={styles.deleteItemInfo}>
                         <Text style={styles.deleteItemName}>{item.alias}</Text>
+                        <Text style={styles.deleteItemFullName}>({item.name})</Text>
                         <Text style={styles.deleteItemStats}>
                           {item.matches_played} partidos - {item.ranking_points} pts
                         </Text>
