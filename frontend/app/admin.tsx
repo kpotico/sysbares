@@ -55,10 +55,14 @@ export default function AdminScreen() {
   const [currentUser] = useState('admin'); // Temporal - implementar auth real después
   const [currentUserRole] = useState('admin'); // Temporal
   const [users, setUsers] = useState<User[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [newUsername, setNewUsername] = useState('');
   const [newUserRole, setNewUserRole] = useState('user');
   const [creating, setCreating] = useState(false);
+  const [showDeletePlayers, setShowDeletePlayers] = useState(false);
+  const [showDeleteMatches, setShowDeleteMatches] = useState(false);
 
   useEffect(() => {
     if (currentUserRole !== 'admin') {
@@ -66,8 +70,22 @@ export default function AdminScreen() {
       router.back();
       return;
     }
-    fetchUsers();
+    fetchAllData();
   }, []);
+
+  const fetchAllData = async () => {
+    try {
+      await Promise.all([
+        fetchUsers(),
+        fetchPlayers(),
+        fetchMatches()
+      ]);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchUsers = async () => {
     try {
@@ -95,9 +113,145 @@ export default function AdminScreen() {
       setUsers(mockUsers);
     } catch (error) {
       console.error('Error fetching users:', error);
-    } finally {
-      setLoading(false);
     }
+  };
+
+  const fetchPlayers = async () => {
+    try {
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players`);
+      if (response.ok) {
+        const data = await response.json();
+        setPlayers(data);
+      }
+    } catch (error) {
+      console.error('Error fetching players:', error);
+    }
+  };
+
+  const fetchMatches = async () => {
+    try {
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/matches`);
+      if (response.ok) {
+        const data = await response.json();
+        setMatches(data);
+      }
+    } catch (error) {
+      console.error('Error fetching matches:', error);
+    }
+  };
+
+  const deletePlayer = async (playerId: string, playerAlias: string) => {
+    Alert.alert(
+      'Confirmar Eliminación',
+      `¿Estás seguro de que deseas eliminar al jugador "${playerAlias}"?\n\nEsta acción no se puede deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players/${playerId}?deleted_by=${currentUser}`, {
+                method: 'DELETE',
+              });
+
+              if (response.ok) {
+                Alert.alert('Éxito', `Jugador "${playerAlias}" eliminado correctamente`);
+                await fetchPlayers(); // Refresh the list
+              } else {
+                const error = await response.json();
+                Alert.alert('Error', error.detail || 'Error al eliminar el jugador');
+              }
+            } catch (error) {
+              Alert.alert('Error', 'No se pudo conectar con el servidor');
+              console.error('Error deleting player:', error);
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const deleteMatch = async (matchId: string) => {
+    Alert.alert(
+      'Confirmar Eliminación',
+      '¿Estás seguro de que deseas eliminar este partido?\n\nEsta acción no se puede deshacer y afectará las estadísticas.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/matches/${matchId}?deleted_by=${currentUser}`, {
+                method: 'DELETE',
+              });
+
+              if (response.ok) {
+                Alert.alert('Éxito', 'Partido eliminado correctamente');
+                await Promise.all([fetchMatches(), fetchPlayers()]); // Refresh both lists
+              } else {
+                const error = await response.json();
+                Alert.alert('Error', error.detail || 'Error al eliminar el partido');
+              }
+            } catch (error) {
+              Alert.alert('Error', 'No se pudo conectar con el servidor');
+              console.error('Error deleting match:', error);
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const resetSystem = async () => {
+    Alert.alert(
+      '⚠️ PELIGRO: Restablecer Sistema',
+      'Esta acción eliminará TODOS los datos:\n\n• Todos los jugadores\n• Todos los partidos\n• Todas las estadísticas\n\n¿Estás COMPLETAMENTE seguro?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'SÍ, ELIMINAR TODO',
+          style: 'destructive',
+          onPress: async () => {
+            Alert.alert(
+              'ÚLTIMA CONFIRMACIÓN',
+              'Esta es tu última oportunidad de cancelar.\n\n¿Proceder con la eliminación total?',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'ELIMINAR TODO',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      // Delete all matches first
+                      for (const match of matches) {
+                        await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/matches/${match.id}?deleted_by=${currentUser}`, {
+                          method: 'DELETE',
+                        });
+                      }
+
+                      // Then delete all players
+                      for (const player of players) {
+                        await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players/${player.id}?deleted_by=${currentUser}`, {
+                          method: 'DELETE',
+                        });
+                      }
+
+                      Alert.alert('Sistema Restablecido', 'Todos los datos han sido eliminados correctamente');
+                      await fetchAllData(); // Refresh all data
+                    } catch (error) {
+                      Alert.alert('Error', 'Error al restablecer el sistema');
+                      console.error('Error resetting system:', error);
+                    }
+                  }
+                }
+              ]
+            );
+          }
+        }
+      ]
+    );
   };
 
   const createUser = async () => {
