@@ -384,11 +384,19 @@ export default function AddMatchScreen() {
   };
 
   const validateAndSubmit = async () => {
+    // Validaciones básicas existentes
     if (matchType === 'single') {
       if (!matchData.player1_name.trim() || !matchData.player2_name.trim()) {
         Alert.alert('Error', 'Por favor selecciona ambos jugadores');
         return;
       }
+      
+      // NUEVA VALIDACIÓN: Un jugador no puede jugar contra sí mismo
+      if (matchData.player1_name === matchData.player2_name) {
+        Alert.alert('Error', 'Un jugador no puede jugar contra sí mismo');
+        return;
+      }
+      
       if (matchData.player1_score === null || matchData.player2_score === null) {
         Alert.alert('Error', 'Por favor ingresa las puntuaciones');
         return;
@@ -398,11 +406,38 @@ export default function AddMatchScreen() {
         return;
       }
     } else {
+      // Validaciones para dobles
       if (!matchData.team1_player1_name.trim() || !matchData.team1_player2_name.trim() ||
           !matchData.team2_player1_name.trim() || !matchData.team2_player2_name.trim()) {
         Alert.alert('Error', 'Por favor selecciona todos los jugadores');
         return;
       }
+      
+      // NUEVA VALIDACIÓN: No puede haber jugadores repetidos en dobles
+      const allPlayers = [
+        matchData.team1_player1_name,
+        matchData.team1_player2_name,
+        matchData.team2_player1_name,
+        matchData.team2_player2_name
+      ];
+      
+      const uniquePlayers = new Set(allPlayers);
+      if (uniquePlayers.size !== allPlayers.length) {
+        Alert.alert('Error', 'No puede haber jugadores repetidos en un partido de dobles');
+        return;
+      }
+      
+      // Validación específica por equipos
+      if (matchData.team1_player1_name === matchData.team1_player2_name) {
+        Alert.alert('Error', 'Los jugadores del Equipo 1 no pueden ser los mismos');
+        return;
+      }
+      
+      if (matchData.team2_player1_name === matchData.team2_player2_name) {
+        Alert.alert('Error', 'Los jugadores del Equipo 2 no pueden ser los mismos');
+        return;
+      }
+      
       if (matchData.team1_score === null || matchData.team2_score === null) {
         Alert.alert('Error', 'Por favor ingresa las puntuaciones de ambos equipos');
         return;
