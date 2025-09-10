@@ -44,17 +44,220 @@ interface PlayerSearchResult {
   display_name: string;
 }
 
-interface NewPlayerModalProps {
+// Modal para registro rápido de jugadores
+const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
   visible: boolean;
   onClose: () => void;
   onPlayerCreated: (playerName: string) => void;
-}
+}) => {
+  const [playerName, setPlayerName] = useState('');
+  const [playerAlias, setPlayerAlias] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleCreatePlayer = async () => {
+    if (!playerName.trim()) {
+      Alert.alert('Error', 'El nombre del jugador es requerido');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: playerName.trim(),
+          alias: playerAlias.trim() || null
+        }),
+      });
+
+      if (response.ok) {
+        onPlayerCreated(playerName.trim());
+        setPlayerName('');
+        setPlayerAlias('');
+        onClose();
+      } else {
+        const error = await response.json();
+        Alert.alert('Error', error.detail || 'Error al crear el jugador');
+      }
+    } catch (error) {
+      Alert.alert('Error', 'No se pudo conectar con el servidor');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide">
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Registrar Nuevo Jugador</Text>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name="close" size={24} color="#666" />
+            </TouchableOpacity>
+          </View>
+
+          <TextInput
+            style={styles.modalInput}
+            placeholder="Nombre del jugador *"
+            value={playerName}
+            onChangeText={setPlayerName}
+          />
+          
+          <TextInput
+            style={styles.modalInput}
+            placeholder="Alias/Apodo (opcional)"
+            value={playerAlias}
+            onChangeText={setPlayerAlias}
+          />
+
+          <View style={styles.modalButtons}>
+            <TouchableOpacity 
+              style={styles.modalButtonCancel} 
+              onPress={onClose}
+            >
+              <Text style={styles.modalButtonCancelText}>Cancelar</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.modalButtonCreate, loading && styles.modalButtonDisabled]} 
+              onPress={handleCreatePlayer}
+              disabled={loading}
+            >
+              <Text style={styles.modalButtonCreateText}>
+                {loading ? 'Creando...' : 'Crear'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+// Componente selector de jugadores
+const PlayerSelector = ({ 
+  label, 
+  selectedPlayer, 
+  onPlayerSelect, 
+  onNewPlayer 
+}: {
+  label: string;
+  selectedPlayer: string;
+  onPlayerSelect: (player: string) => void;
+  onNewPlayer: () => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [players, setPlayers] = useState<PlayerSearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const searchPlayers = async (query: string) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players/search?q=${encodeURIComponent(query)}`);
+      if (response.ok) {
+        const data = await response.json();
+        setPlayers(data);
+      }
+    } catch (error) {
+      console.error('Error searching players:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      searchPlayers(searchQuery);
+    }
+  }, [isOpen, searchQuery]);
+
+  const renderPlayerItem = ({ item }: { item: PlayerSearchResult }) => (
+    <TouchableOpacity
+      style={styles.playerItem}
+      onPress={() => {
+        onPlayerSelect(item.name);
+        setIsOpen(false);
+        setSearchQuery('');
+      }}
+    >
+      <Text style={styles.playerItemText}>{item.display_name}</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.playerSelectorContainer}>
+      <Text style={styles.playerSelectorLabel}>{label}</Text>
+      
+      <TouchableOpacity
+        style={styles.playerSelectorButton}
+        onPress={() => setIsOpen(true)}
+      >
+        <Text style={[
+          styles.playerSelectorButtonText,
+          !selectedPlayer && styles.playerSelectorPlaceholder
+        ]}>
+          {selectedPlayer || 'Seleccionar jugador'}
+        </Text>
+        <Ionicons name="chevron-down" size={20} color="#666" />
+      </TouchableOpacity>
+
+      <Modal visible={isOpen} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.playerModalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Seleccionar Jugador</Text>
+              <TouchableOpacity onPress={() => setIsOpen(false)}>
+                <Ionicons name="close" size={24} color="#666" />
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Buscar jugador..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+
+            <TouchableOpacity
+              style={styles.newPlayerButton}
+              onPress={() => {
+                setIsOpen(false);
+                onNewPlayer();
+              }}
+            >
+              <Ionicons name="add" size={20} color="#007AFF" />
+              <Text style={styles.newPlayerButtonText}>Registrar nuevo jugador</Text>
+            </TouchableOpacity>
+
+            <FlatList
+              data={players}
+              renderItem={renderPlayerItem}
+              keyExtractor={(item) => item.name}
+              style={styles.playersList}
+              ListEmptyComponent={
+                <Text style={styles.emptyText}>
+                  {loading ? 'Buscando...' : 'No se encontraron jugadores'}
+                </Text>
+              }
+            />
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+};
 
 export default function AddMatchScreen() {
   const router = useRouter();
-  const [isSingles, setIsSingles] = useState(true);
+  const [matchType, setMatchType] = useState('single');
+  const [currentUser] = useState('user'); // Temporal - después implementar auth real
+  const [showNewPlayerModal, setShowNewPlayerModal] = useState(false);
   const [matchData, setMatchData] = useState<MatchData>({
     is_singles: true,
+    match_type: 'single',
     player1_name: '',
     player2_name: '',
     team1_player1_name: '',
@@ -67,8 +270,14 @@ export default function AddMatchScreen() {
     team2_score: null,
     winner: '',
     photo_base64: null,
+    created_by: 'user',
   });
   const [loading, setLoading] = useState(false);
+
+  const matchTypeOptions = [
+    { label: 'Single (1 vs 1)', value: 'single' },
+    { label: 'Dobles (2 vs 2)', value: 'double' },
+  ];
 
   const pickImage = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -129,10 +338,25 @@ export default function AddMatchScreen() {
     );
   };
 
+  const handleMatchTypeChange = (newType: string) => {
+    setMatchType(newType);
+    setMatchData(prev => ({
+      ...prev,
+      match_type: newType,
+      is_singles: newType === 'single',
+      winner: '', // Reset winner when changing match type
+    }));
+  };
+
+  const handlePlayerCreated = (playerName: string) => {
+    // The modal handles the API call, we just need to refresh player lists
+    Alert.alert('Éxito', `Jugador "${playerName}" registrado correctamente`);
+  };
+
   const validateAndSubmit = async () => {
-    if (isSingles) {
+    if (matchType === 'single') {
       if (!matchData.player1_name.trim() || !matchData.player2_name.trim()) {
-        Alert.alert('Error', 'Por favor ingresa los nombres de ambos jugadores');
+        Alert.alert('Error', 'Por favor selecciona ambos jugadores');
         return;
       }
       if (matchData.player1_score === null || matchData.player2_score === null) {
@@ -146,7 +370,7 @@ export default function AddMatchScreen() {
     } else {
       if (!matchData.team1_player1_name.trim() || !matchData.team1_player2_name.trim() ||
           !matchData.team2_player1_name.trim() || !matchData.team2_player2_name.trim()) {
-        Alert.alert('Error', 'Por favor ingresa los nombres de todos los jugadores');
+        Alert.alert('Error', 'Por favor selecciona todos los jugadores');
         return;
       }
       if (matchData.team1_score === null || matchData.team2_score === null) {
@@ -175,7 +399,8 @@ export default function AddMatchScreen() {
         ]);
         // Reset form
         setMatchData({
-          is_singles: isSingles,
+          is_singles: matchType === 'single',
+          match_type: matchType,
           player1_name: '',
           player2_name: '',
           team1_player1_name: '',
@@ -188,6 +413,7 @@ export default function AddMatchScreen() {
           team2_score: null,
           winner: '',
           photo_base64: null,
+          created_by: currentUser,
         });
       } else {
         const error = await response.json();
@@ -199,15 +425,6 @@ export default function AddMatchScreen() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const updateMatchType = (newIsSingles: boolean) => {
-    setIsSingles(newIsSingles);
-    setMatchData(prev => ({
-      ...prev,
-      is_singles: newIsSingles,
-      winner: '', // Reset winner when changing match type
-    }));
   };
 
   return (
@@ -227,42 +444,69 @@ export default function AddMatchScreen() {
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
             
-            {/* Match Type Toggle */}
-            <View style={styles.matchTypeContainer}>
+            {/* Match Type Dropdown */}
+            <View style={styles.section}>
               <Text style={styles.sectionTitle}>Tipo de Partido</Text>
-              <View style={styles.switchContainer}>
-                <Text style={styles.switchLabel}>Individual (1 vs 1)</Text>
-                <Switch
-                  value={isSingles}
-                  onValueChange={updateMatchType}
-                  trackColor={{false: '#767577', true: '#007AFF'}}
-                  thumbColor={isSingles ? '#f4f3f4' : '#f4f3f4'}
-                />
-                <Text style={styles.switchLabel}>Dobles (2 vs 2)</Text>
+              <View style={styles.dropdownContainer}>
+                <TouchableOpacity style={styles.dropdown}>
+                  <Text style={styles.dropdownText}>
+                    {matchTypeOptions.find(opt => opt.value === matchType)?.label}
+                  </Text>
+                </TouchableOpacity>
+                <View style={styles.dropdownOptions}>
+                  {matchTypeOptions.map((option) => (
+                    <TouchableOpacity
+                      key={option.value}
+                      style={[
+                        styles.dropdownOption,
+                        matchType === option.value && styles.selectedOption
+                      ]}
+                      onPress={() => handleMatchTypeChange(option.value)}
+                    >
+                      <Text style={[
+                        styles.dropdownOptionText,
+                        matchType === option.value && styles.selectedOptionText
+                      ]}>
+                        {option.label}
+                      </Text>
+                      {matchType === option.value && (
+                        <Ionicons name="checkmark" size={20} color="#007AFF" />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
               </View>
             </View>
 
             {/* Singles Form */}
-            {isSingles ? (
+            {matchType === 'single' ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Jugadores</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del Jugador 1"
-                  value={matchData.player1_name}
-                  onChangeText={(text) => setMatchData(prev => ({...prev, player1_name: text}))}
+                
+                <PlayerSelector
+                  label="Jugador 1"
+                  selectedPlayer={matchData.player1_name}
+                  onPlayerSelect={(player) => 
+                    setMatchData(prev => ({...prev, player1_name: player}))
+                  }
+                  onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del Jugador 2"
-                  value={matchData.player2_name}
-                  onChangeText={(text) => setMatchData(prev => ({...prev, player2_name: text}))}
+
+                <PlayerSelector
+                  label="Jugador 2"
+                  selectedPlayer={matchData.player2_name}
+                  onPlayerSelect={(player) => 
+                    setMatchData(prev => ({...prev, player2_name: player}))
+                  }
+                  onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
                 
                 <Text style={styles.sectionTitle}>Puntuaciones</Text>
                 <View style={styles.scoreContainer}>
                   <View style={styles.scoreInput}>
-                    <Text style={styles.scoreLabel}>{matchData.player1_name || 'Jugador 1'}</Text>
+                    <Text style={styles.scoreLabel}>
+                      {matchData.player1_name || 'Jugador 1'}
+                    </Text>
                     <TextInput
                       style={styles.scoreTextInput}
                       placeholder="0"
@@ -275,7 +519,9 @@ export default function AddMatchScreen() {
                     />
                   </View>
                   <View style={styles.scoreInput}>
-                    <Text style={styles.scoreLabel}>{matchData.player2_name || 'Jugador 2'}</Text>
+                    <Text style={styles.scoreLabel}>
+                      {matchData.player2_name || 'Jugador 2'}
+                    </Text>
                     <TextInput
                       style={styles.scoreTextInput}
                       placeholder="0"
@@ -291,7 +537,7 @@ export default function AddMatchScreen() {
 
                 {/* Winner Selection for Singles */}
                 {matchData.player1_name && matchData.player2_name && (
-                  <View style={styles.section}>
+                  <View style={styles.winnerSection}>
                     <Text style={styles.sectionTitle}>Ganador</Text>
                     <View style={styles.winnerContainer}>
                       <TouchableOpacity
@@ -330,31 +576,43 @@ export default function AddMatchScreen() {
               /* Doubles Form */
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Equipo 1</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del Jugador 1 - Equipo 1"
-                  value={matchData.team1_player1_name}
-                  onChangeText={(text) => setMatchData(prev => ({...prev, team1_player1_name: text}))}
+                
+                <PlayerSelector
+                  label="Jugador 1 - Equipo 1"
+                  selectedPlayer={matchData.team1_player1_name}
+                  onPlayerSelect={(player) => 
+                    setMatchData(prev => ({...prev, team1_player1_name: player}))
+                  }
+                  onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del Jugador 2 - Equipo 1"
-                  value={matchData.team1_player2_name}
-                  onChangeText={(text) => setMatchData(prev => ({...prev, team1_player2_name: text}))}
+
+                <PlayerSelector
+                  label="Jugador 2 - Equipo 1"
+                  selectedPlayer={matchData.team1_player2_name}
+                  onPlayerSelect={(player) => 
+                    setMatchData(prev => ({...prev, team1_player2_name: player}))
+                  }
+                  onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
                 
                 <Text style={styles.sectionTitle}>Equipo 2</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del Jugador 1 - Equipo 2"
-                  value={matchData.team2_player1_name}
-                  onChangeText={(text) => setMatchData(prev => ({...prev, team2_player1_name: text}))}
+                
+                <PlayerSelector
+                  label="Jugador 1 - Equipo 2"
+                  selectedPlayer={matchData.team2_player1_name}
+                  onPlayerSelect={(player) => 
+                    setMatchData(prev => ({...prev, team2_player1_name: player}))
+                  }
+                  onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del Jugador 2 - Equipo 2"
-                  value={matchData.team2_player2_name}
-                  onChangeText={(text) => setMatchData(prev => ({...prev, team2_player2_name: text}))}
+
+                <PlayerSelector
+                  label="Jugador 2 - Equipo 2"
+                  selectedPlayer={matchData.team2_player2_name}
+                  onPlayerSelect={(player) => 
+                    setMatchData(prev => ({...prev, team2_player2_name: player}))
+                  }
+                  onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
 
                 <Text style={styles.sectionTitle}>Puntuaciones</Text>
@@ -389,7 +647,7 @@ export default function AddMatchScreen() {
 
                 {/* Winner Selection for Doubles */}
                 {matchData.team1_player1_name && matchData.team2_player1_name && (
-                  <View style={styles.section}>
+                  <View style={styles.winnerSection}>
                     <Text style={styles.sectionTitle}>Equipo Ganador</Text>
                     <View style={styles.winnerContainer}>
                       <TouchableOpacity
@@ -468,6 +726,13 @@ export default function AddMatchScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Modales */}
+      <NewPlayerModal
+        visible={showNewPlayerModal}
+        onClose={() => setShowNewPlayerModal(false)}
+        onPlayerCreated={handlePlayerCreated}
+      />
     </SafeAreaView>
   );
 }
@@ -496,7 +761,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   placeholder: {
-    width: 34, // Same width as back button to center title
+    width: 34,
   },
   keyboardAvoid: {
     flex: 1,
@@ -506,28 +771,6 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
-  },
-  matchTypeContainer: {
-    marginBottom: 20,
-    backgroundColor: 'white',
-    borderRadius: 10,
-    padding: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  switchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
-  switchLabel: {
-    fontSize: 16,
-    color: '#333',
-    marginHorizontal: 10,
   },
   section: {
     marginBottom: 20,
@@ -546,15 +789,190 @@ const styles = StyleSheet.create({
     color: '#333',
     marginBottom: 15,
   },
-  input: {
+  
+  // Dropdown Styles
+  dropdownContainer: {
+    marginBottom: 10,
+  },
+  dropdown: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#fff',
+  },
+  dropdownText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  dropdownOptions: {
+    marginTop: 10,
+  },
+  dropdownOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 5,
+    backgroundColor: '#f8f9fa',
+  },
+  selectedOption: {
+    backgroundColor: '#e3f2fd',
+    borderWidth: 2,
+    borderColor: '#007AFF',
+  },
+  dropdownOptionText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  selectedOptionText: {
+    color: '#007AFF',
+    fontWeight: '600',
+  },
+
+  // Player Selector Styles
+  playerSelectorContainer: {
+    marginBottom: 15,
+  },
+  playerSelectorLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#333',
+    marginBottom: 5,
+  },
+  playerSelectorButton: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#fff',
+  },
+  playerSelectorButtonText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  playerSelectorPlaceholder: {
+    color: '#999',
+  },
+
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: 'white',
+    borderRadius: 15,
+    padding: 20,
+    width: '90%',
+    maxWidth: 400,
+  },
+  playerModalContent: {
+    backgroundColor: 'white',
+    borderRadius: 15,
+    padding: 20,
+    width: '90%',
+    maxWidth: 400,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  modalInput: {
     borderWidth: 1,
     borderColor: '#ddd',
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
-    marginBottom: 10,
+    marginBottom: 15,
     backgroundColor: '#fff',
   },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  modalButtonCancel: {
+    flex: 0.45,
+    padding: 15,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    alignItems: 'center',
+  },
+  modalButtonCancelText: {
+    color: '#666',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  modalButtonCreate: {
+    flex: 0.45,
+    padding: 15,
+    borderRadius: 8,
+    backgroundColor: '#007AFF',
+    alignItems: 'center',
+  },
+  modalButtonDisabled: {
+    backgroundColor: '#ccc',
+  },
+  modalButtonCreateText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+
+  // Player List Styles
+  newPlayerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#007AFF',
+    borderStyle: 'dashed',
+    marginBottom: 15,
+  },
+  newPlayerButtonText: {
+    marginLeft: 8,
+    fontSize: 16,
+    color: '#007AFF',
+    fontWeight: '500',
+  },
+  playersList: {
+    maxHeight: 300,
+  },
+  playerItem: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  playerItemText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#999',
+    fontSize: 16,
+    paddingVertical: 20,
+  },
+
+  // Score Styles
   scoreContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -581,6 +999,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     width: '100%',
   },
+
+  // Winner Styles
+  winnerSection: {
+    marginTop: 10,
+  },
   winnerContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -605,6 +1028,8 @@ const styles = StyleSheet.create({
   selectedWinnerText: {
     color: 'white',
   },
+
+  // Photo Styles
   photoButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -639,6 +1064,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderRadius: 12,
   },
+
+  // Submit Button
   submitButton: {
     backgroundColor: '#007AFF',
     padding: 18,
