@@ -36,6 +36,13 @@ export default function HomeScreen() {
       route: '/history',
       color: '#FF3B30',
     },
+    {
+      title: 'Administración',
+      subtitle: 'Gestionar usuarios y roles del sistema',
+      icon: 'settings',
+      route: '/admin',
+      color: '#8E8E93',
+    },
   ];
 
   return (
