@@ -275,8 +275,8 @@ export default function AddMatchScreen() {
   const [loading, setLoading] = useState(false);
 
   const matchTypeOptions = [
-    { label: 'Single (1 vs 1)', value: 'single' },
-    { label: 'Dobles (2 vs 2)', value: 'double' },
+    { label: 'Single', value: 'single' },
+    { label: 'Doble', value: 'double' },
   ];
 
   const pickImage = async () => {
