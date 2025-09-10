@@ -128,7 +128,8 @@ class PlayerStats(BaseModel):
     ranking_change: int  # Positive for up, negative for down, 0 for no change
 
 class RankingEntry(BaseModel):
-    player_name: str
+    player_alias: str  # Cambiar a alias
+    player_name: str   # Mantener nombre para estadísticas detalladas
     ranking_points: int
     matches_played: int
     matches_won: int
