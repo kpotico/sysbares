@@ -1054,6 +1054,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#007AFF',
     borderStyle: 'dashed',
+    backgroundColor: 'transparent',
+    zIndex: 1,
   },
   photoButtonText: {
     marginLeft: 10,
