@@ -465,6 +465,9 @@ class FrontenisAPITester:
             print("❌ Root endpoint failed - stopping tests")
             return False
         
+        # CRITICAL: Test alias bugs first
+        self.test_critical_alias_bugs()
+        
         # Test 2: Create players
         if not self.test_create_players():
             print("❌ Player creation failed - stopping tests")
