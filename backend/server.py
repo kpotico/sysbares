@@ -138,35 +138,28 @@ class RankingEntry(BaseModel):
     ranking_change: int
 
 # Helper functions
-async def get_or_create_player(name: str, alias: str = None) -> Player:
-    """Get existing player or create new one with unique name validation"""
+async def get_or_create_player(name: str, alias: str) -> Player:
+    """Get existing player or create new one with unique alias validation"""
     # Check if player exists by name
     existing_player = await db.players.find_one({"name": name})
     if existing_player:
         return Player(**existing_player)
     
-    # Check if there's a player with this name as alias
-    existing_by_alias = await db.players.find_one({"alias": name})
+    # Check if there's a player with this alias
+    existing_by_alias = await db.players.find_one({"alias": alias})
     if existing_by_alias:
-        raise HTTPException(status_code=400, detail=f"A player with alias '{name}' already exists")
+        raise HTTPException(status_code=400, detail=f"A player with alias '{alias}' already exists")
     
     # Create new player
     new_player = Player(name=name, alias=alias)
     await db.players.insert_one(new_player.dict())
     return new_player
 
-async def find_player_by_name_or_alias(name: str) -> Player:
-    """Find player by name or alias"""
-    # Try to find by name first
-    player_doc = await db.players.find_one({"name": name})
+async def find_player_by_alias(alias: str) -> Player:
+    """Find player by alias"""
+    player_doc = await db.players.find_one({"alias": alias})
     if player_doc:
         return Player(**player_doc)
-    
-    # Try to find by alias
-    player_doc = await db.players.find_one({"alias": name})
-    if player_doc:
-        return Player(**player_doc)
-    
     return None
 
 async def validate_user_role(username: str, required_role: str = None):
@@ -181,9 +174,11 @@ async def validate_user_role(username: str, required_role: str = None):
     
     return user
 
-async def update_player_stats(player_name: str, won: bool, points_scored: int, points_conceded: int):
-    """Update player statistics after a match"""
-    player = await get_or_create_player(player_name)
+async def update_player_stats(player_alias: str, won: bool, points_scored: int, points_conceded: int):
+    """Update player statistics after a match (search by alias)"""
+    player = await find_player_by_alias(player_alias)
+    if not player:
+        raise HTTPException(status_code=404, detail=f"Player with alias '{player_alias}' not found")
     
     update_data = {
         "matches_played": player.matches_played + 1,
@@ -198,7 +193,7 @@ async def update_player_stats(player_name: str, won: bool, points_scored: int, p
         update_data["matches_lost"] = player.matches_lost + 1
     
     await db.players.update_one(
-        {"name": player_name},
+        {"alias": player_alias},
         {"$set": update_data}
     )
 
