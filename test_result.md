@@ -318,7 +318,10 @@ test_plan:
     - "Pantalla de estadísticas por jugador"
     - "Pantalla de historial de partidos"
     - "Soporte para fotos en partidos"
-  stuck_tasks: []
+  stuck_tasks: 
+    - "Pantalla de estadísticas por jugador"
+    - "Soporte para fotos en partidos"
+    - "Pantalla de administración - botones de eliminación"
   test_all: false
   test_priority: "sequential"
 
