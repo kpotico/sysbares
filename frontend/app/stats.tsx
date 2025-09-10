@@ -54,9 +54,9 @@ export default function StatsScreen() {
         const data = await response.json();
         setPlayers(data);
         
-        // Auto-select first player if none selected
+        // Auto-select first player if none selected (using alias)
         if (!selectedPlayer && data.length > 0) {
-          setSelectedPlayer(data[0].name);
+          setSelectedPlayer(data[0].alias || data[0].name);
         }
       } else {
         console.error('Error fetching players:', response.status);
