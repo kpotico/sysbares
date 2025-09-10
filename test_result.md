@@ -201,6 +201,18 @@ backend:
           agent: "testing"
           comment: "✅ CRITICAL BUG FIXED: Player search endpoint was returning 500 errors because PlayerSearchResult model expected string alias but some players had null aliases. Fixed backward compatibility using 'or' operator instead of get() with fallback. Now returns 200 OK with 19 players, properly handling mixed alias data."
 
+  - task: "API endpoint para reiniciar sistema (reset-system)"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ TESTED: POST /api/reset-system working perfectly. Successfully tested complete system reset functionality: 1) Pre-reset verification found 28 players, 27 matches, 28 ranking entries 2) Reset endpoint correctly deleted all records (28 players, 27 matches, 342 ranking history) 3) Post-reset verification confirmed all collections empty 4) System remains functional after reset - can create new players. Endpoint responds with correct deletion counts and proper JSON format. All verification endpoints (GET /api/players, GET /api/matches, GET /api/ranking) confirm successful cleanup."
+
 frontend:
   - task: "Pantalla principal con navegación"
     implemented: true
