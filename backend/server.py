@@ -426,8 +426,11 @@ async def get_ranking():
         player = Player(**player_doc)
         win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
         
+        # Handle players without alias (backward compatibility)
+        alias = getattr(player, 'alias', player.name)
+        
         ranking.append(RankingEntry(
-            player_alias=player.alias,  # Mostrar alias
+            player_alias=alias,  # Mostrar alias o nombre si no tiene alias
             player_name=player.name,    # Mantener nombre para referencia
             ranking_points=player.ranking_points,
             matches_played=player.matches_played,
