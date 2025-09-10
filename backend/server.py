@@ -254,7 +254,7 @@ async def search_players(q: str = ""):
     results = []
     for player in players:
         # Handle players without alias (backward compatibility)
-        alias = player.get("alias", player.get("name", "Unknown"))
+        alias = player.get("alias") or player.get("name", "Unknown")
         
         results.append(PlayerSearchResult(
             name=player["name"],
