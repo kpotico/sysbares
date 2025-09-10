@@ -237,6 +237,56 @@ export default function AdminScreen() {
             {users.map(renderUserItem)}
           </View>
 
+          {/* Delete Options for Admin */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Opciones de Administrador</Text>
+            
+            <TouchableOpacity
+              style={styles.dangerButton}
+              onPress={() => {
+                Alert.alert(
+                  'Función en Desarrollo',
+                  'La función de eliminar jugadores estará disponible pronto.\n\nPor ahora puedes:\n• Ver todos los jugadores en Estadísticas\n• Crear nuevos usuarios\n• Gestionar partidos',
+                  [{ text: 'OK' }]
+                );
+              }}
+            >
+              <Ionicons name="trash" size={20} color="#ff3b30" />
+              <Text style={styles.dangerButtonText}>Eliminar Jugadores</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.dangerButton}
+              onPress={() => {
+                Alert.alert(
+                  'Función en Desarrollo',
+                  'La función de eliminar partidos estará disponible pronto.\n\nPor ahora puedes:\n• Ver todos los partidos en Historial\n• Crear nuevos partidos\n• Ver estadísticas completas',
+                  [{ text: 'OK' }]
+                );
+              }}
+            >
+              <Ionicons name="trash" size={20} color="#ff3b30" />
+              <Text style={styles.dangerButtonText}>Eliminar Partidos</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.warningButton}
+              onPress={() => {
+                Alert.alert(
+                  'Restablecer Estadísticas',
+                  'Esta función permitirá restablecer todas las estadísticas del sistema.\n\n⚠️ ATENCIÓN: Esta acción será irreversible.',
+                  [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'En Desarrollo', style: 'destructive' }
+                  ]
+                );
+              }}
+            >
+              <Ionicons name="refresh" size={20} color="#ff9500" />
+              <Text style={styles.warningButtonText}>Restablecer Sistema</Text>
+            </TouchableOpacity>
+          </View>
+
           {/* Permissions Info */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Permisos del Sistema</Text>
