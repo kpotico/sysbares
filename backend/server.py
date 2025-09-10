@@ -31,6 +31,7 @@ api_router = APIRouter(prefix="/api")
 class Player(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
+    alias: Optional[str] = None
     matches_played: int = 0
     matches_won: int = 0
     matches_lost: int = 0
@@ -41,6 +42,12 @@ class Player(BaseModel):
 
 class PlayerCreate(BaseModel):
     name: str
+    alias: Optional[str] = None
+
+class PlayerSearchResult(BaseModel):
+    name: str
+    alias: Optional[str] = None
+    display_name: str  # For showing in dropdown
 
 class Match(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
