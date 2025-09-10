@@ -169,6 +169,18 @@ async def find_player_by_name_or_alias(name: str) -> Player:
     
     return None
 
+async def validate_user_role(username: str, required_role: str = None):
+    """Validate user exists and has required role"""
+    user_doc = await db.users.find_one({"username": username})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user = User(**user_doc)
+    if required_role and user.role != required_role:
+        raise HTTPException(status_code=403, detail=f"Requires {required_role} role")
+    
+    return user
+
 async def update_player_stats(player_name: str, won: bool, points_scored: int, points_conceded: int):
     """Update player statistics after a match"""
     player = await get_or_create_player(player_name)
