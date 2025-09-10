@@ -302,7 +302,7 @@ export default function AddMatchScreen() {
                       >
                         <Text style={[
                           styles.winnerText,
-                          matchData.winner === match Data.player2_name && styles.selectedWinnerText
+                          matchData.winner === matchData.player2_name && styles.selectedWinnerText
                         ]}>
                           {matchData.player2_name}
                         </Text>
