@@ -540,18 +540,27 @@ export default function AddMatchScreen() {
                 <PlayerSelector
                   label="Jugador 1"
                   selectedPlayer={matchData.player1_name}
-                  onPlayerSelect={(player) => 
-                    setMatchData(prev => ({...prev, player1_name: player}))
-                  }
+                  onPlayerSelect={(player) => {
+                    setMatchData(prev => ({...prev, player1_name: player}));
+                    // Validación inmediata para singles
+                    if (matchData.player2_name && player === matchData.player2_name) {
+                      Alert.alert('Error', 'Un jugador no puede jugar contra sí mismo');
+                      return;
+                    }
+                  }}
                   onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
 
                 <PlayerSelector
                   label="Jugador 2"
                   selectedPlayer={matchData.player2_name}
-                  onPlayerSelect={(player) => 
-                    setMatchData(prev => ({...prev, player2_name: player}))
-                  }
+                  onPlayerSelect={(player) => {
+                    if (matchData.player1_name && player === matchData.player1_name) {
+                      Alert.alert('Error', 'Un jugador no puede jugar contra sí mismo');
+                      return;
+                    }
+                    setMatchData(prev => ({...prev, player2_name: player}));
+                  }}
                   onNewPlayer={() => setShowNewPlayerModal(true)}
                 />
                 
