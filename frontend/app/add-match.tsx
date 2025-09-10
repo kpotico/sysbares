@@ -288,49 +288,71 @@ export default function AddMatchScreen() {
   ];
 
   const pickImage = async () => {
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    
-    if (permissionResult.granted === false) {
-      Alert.alert('Permiso requerido', 'Se necesita permiso para acceder a la galería');
-      return;
-    }
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (permissionResult.granted === false) {
+        Alert.alert('Permiso requerido', 'Se necesita permiso para acceder a la galería');
+        return;
+      }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.5,
-      base64: true,
-    });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.5,
+        base64: true,
+      });
 
-    if (!result.canceled && result.assets[0].base64) {
-      setMatchData(prev => ({
-        ...prev,
-        photo_base64: result.assets[0].base64!
-      }));
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset = result.assets[0];
+        if (asset.base64) {
+          setMatchData(prev => ({
+            ...prev,
+            photo_base64: asset.base64!
+          }));
+          Alert.alert('Éxito', 'Foto agregada correctamente');
+        } else {
+          Alert.alert('Error', 'No se pudo procesar la imagen');
+        }
+      }
+    } catch (error) {
+      console.error('Error picking image:', error);
+      Alert.alert('Error', 'Error al seleccionar la imagen');
     }
   };
 
   const takePhoto = async () => {
-    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-    
-    if (permissionResult.granted === false) {
-      Alert.alert('Permiso requerido', 'Se necesita permiso para acceder a la cámara');
-      return;
-    }
+    try {
+      const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+      
+      if (permissionResult.granted === false) {
+        Alert.alert('Permiso requerido', 'Se necesita permiso para acceder a la cámara');
+        return;
+      }
 
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.5,
-      base64: true,
-    });
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.5,
+        base64: true,
+      });
 
-    if (!result.canceled && result.assets[0].base64) {
-      setMatchData(prev => ({
-        ...prev,
-        photo_base64: result.assets[0].base64!
-      }));
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset = result.assets[0];
+        if (asset.base64) {
+          setMatchData(prev => ({
+            ...prev,
+            photo_base64: asset.base64!
+          }));
+          Alert.alert('Éxito', 'Foto tomada correctamente');
+        } else {
+          Alert.alert('Error', 'No se pudo procesar la imagen');
+        }
+      }
+    } catch (error) {
+      console.error('Error taking photo:', error);
+      Alert.alert('Error', 'Error al tomar la foto');
     }
   };
 
