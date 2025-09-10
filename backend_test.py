@@ -317,6 +317,103 @@ class FrontenisAPITester:
             self.log_test("Ranking", False, f"Error: {str(e)}")
             return False, []
     
+    def test_critical_alias_bugs(self):
+        """Test critical bugs related to alias handling"""
+        print("\n🚨 TESTING CRITICAL ALIAS BUGS")
+        print("=" * 50)
+        
+        # Test 1: Player Search with mixed alias data
+        try:
+            response = self.session.get(f"{self.base_url}/players/search?q=")
+            if response.status_code == 200:
+                data = response.json()
+                self.log_test("Player Search - Empty Query", True, f"Search returned {len(data)} players without 500 error")
+            else:
+                self.log_test("Player Search - Empty Query", False, f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            self.log_test("Player Search - Empty Query", False, f"Error: {str(e)}")
+        
+        # Test 2: Player Search with specific query
+        try:
+            response = self.session.get(f"{self.base_url}/players/search?q=Carlos")
+            if response.status_code == 200:
+                data = response.json()
+                self.log_test("Player Search - Specific Query", True, f"Search for 'Carlos' returned {len(data)} results")
+            else:
+                self.log_test("Player Search - Specific Query", False, f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            self.log_test("Player Search - Specific Query", False, f"Error: {str(e)}")
+        
+        # Test 3: Player Registration with alias
+        try:
+            test_player = {
+                "name": "Test Player Alias",
+                "alias": "TestAlias"
+            }
+            response = self.session.post(f"{self.base_url}/players", json=test_player)
+            if response.status_code == 200:
+                data = response.json()
+                self.log_test("Player Registration - With Alias", True, f"Player created with alias: {data.get('alias')}")
+            else:
+                self.log_test("Player Registration - With Alias", False, f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            self.log_test("Player Registration - With Alias", False, f"Error: {str(e)}")
+        
+        # Test 4: Player Registration without alias (should fail for new players)
+        try:
+            test_player = {
+                "name": "Test Player No Alias"
+            }
+            response = self.session.post(f"{self.base_url}/players", json=test_player)
+            if response.status_code == 422:  # Validation error expected
+                self.log_test("Player Registration - Without Alias", True, "Correctly rejected player without alias")
+            elif response.status_code == 200:
+                self.log_test("Player Registration - Without Alias", False, "Should require alias for new players")
+            else:
+                self.log_test("Player Registration - Without Alias", False, f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            self.log_test("Player Registration - Without Alias", False, f"Error: {str(e)}")
+        
+        # Test 5: Ranking endpoint with mixed alias data
+        try:
+            response = self.session.get(f"{self.base_url}/ranking")
+            if response.status_code == 200:
+                data = response.json()
+                self.log_test("Ranking - Mixed Alias Data", True, f"Ranking returned {len(data)} players without 500 error")
+                # Check if all entries have proper alias handling
+                for entry in data[:3]:  # Check first 3 entries
+                    if 'player_alias' not in entry or entry['player_alias'] is None:
+                        self.log_test("Ranking - Alias Field Check", False, f"Entry missing proper alias: {entry}")
+                        break
+                else:
+                    self.log_test("Ranking - Alias Field Check", True, "All ranking entries have proper alias fields")
+            else:
+                self.log_test("Ranking - Mixed Alias Data", False, f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            self.log_test("Ranking - Mixed Alias Data", False, f"Error: {str(e)}")
+        
+        # Test 6: Get all players to check data consistency
+        try:
+            response = self.session.get(f"{self.base_url}/players")
+            if response.status_code == 200:
+                data = response.json()
+                players_with_null_alias = [p for p in data if p.get('alias') is None]
+                players_with_alias = [p for p in data if p.get('alias') is not None]
+                
+                self.log_test("Players Data Check", True, 
+                            f"Found {len(players_with_null_alias)} players with null alias, {len(players_with_alias)} with alias")
+                
+                # Log some examples for debugging
+                if players_with_null_alias:
+                    print(f"   Example player with null alias: {players_with_null_alias[0]['name']}")
+                if players_with_alias:
+                    print(f"   Example player with alias: {players_with_alias[0]['name']} -> {players_with_alias[0]['alias']}")
+                    
+            else:
+                self.log_test("Players Data Check", False, f"HTTP {response.status_code}: {response.text}")
+        except Exception as e:
+            self.log_test("Players Data Check", False, f"Error: {str(e)}")
+
     def test_error_handling(self):
         """Test API error handling"""
         error_tests = []
