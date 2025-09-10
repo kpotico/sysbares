@@ -436,32 +436,50 @@ async def get_all_matches():
     matches = await db.matches.find().sort("date_played", -1).to_list(1000)
     return [Match(**match) for match in matches]
 
-@api_router.get("/ranking", response_model=List[RankingEntry])
-async def get_ranking():
-    """Get current player ranking (show aliases)"""
-    players = await db.players.find().sort("ranking_points", -1).to_list(1000)
+@api_router.delete("/matches/{match_id}")
+async def delete_match(match_id: str, deleted_by: str):
+    """Delete a match (Admin only)"""
+    # Validate user has admin role
+    await validate_user_role(deleted_by, "admin")
     
-    ranking = []
-    for i, player_doc in enumerate(players):
-        player = Player(**player_doc)
-        win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
-        
-        # Handle players without alias (backward compatibility)
-        alias = getattr(player, 'alias', None) or player.name
-        
-        ranking.append(RankingEntry(
-            player_alias=alias,  # Mostrar alias o nombre si no tiene alias
-            player_name=player.name,    # Mantener nombre para referencia
-            ranking_points=player.ranking_points,
-            matches_played=player.matches_played,
-            matches_won=player.matches_won,
-            matches_lost=player.matches_lost,
-            win_percentage=win_percentage,
-            position=i + 1,
-            ranking_change=0  # Would need historical data to calculate
-        ))
+    # Find and delete the match
+    match_doc = await db.matches.find_one({"id": match_id})
+    if not match_doc:
+        raise HTTPException(status_code=404, detail="Match not found")
     
-    return ranking
+    # TODO: Implement logic to reverse player statistics when deleting a match
+    # This is complex because we need to subtract the stats that were added
+    
+    await db.matches.delete_one({"id": match_id})
+    return {"message": "Match deleted successfully"}
+
+@api_router.delete("/players/{player_id}")
+async def delete_player(player_id: str, deleted_by: str):
+    """Delete a player (Admin only)"""
+    # Validate user has admin role
+    await validate_user_role(deleted_by, "admin")
+    
+    # Find player
+    player_doc = await db.players.find_one({"id": player_id})
+    if not player_doc:
+        raise HTTPException(status_code=404, detail="Player not found")
+    
+    # Check if player has matches (optional - you can decide if you want to prevent deletion)
+    player = Player(**player_doc)
+    if player.matches_played > 0:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Cannot delete player '{player.alias}' because they have {player.matches_played} matches recorded"
+        )
+    
+    await db.players.delete_one({"id": player_id})
+    return {"message": f"Player '{player.alias}' deleted successfully"}
+
+@api_router.get("/users", response_model=List[User])
+async def get_all_users():
+    """Get all users (for admin interface)"""
+    users = await db.users.find().to_list(1000)
+    return [User(**user) for user in users]
 
 # Include the router in the main app
 app.include_router(api_router)
