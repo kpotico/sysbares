@@ -1,82 +1,75 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-// Import screen components
-import AddMatchScreen from './screens/AddMatchScreen';
-import RankingScreen from './screens/RankingScreen';
-import StatsScreen from './screens/StatsScreen';
-import HistoryScreen from './screens/HistoryScreen';
+export default function HomeScreen() {
+  const router = useRouter();
 
-const Tab = createBottomTabNavigator();
+  const menuItems = [
+    {
+      title: 'Añadir Partido',
+      subtitle: 'Registrar un nuevo partido de Frontenis',
+      icon: 'add-circle',
+      route: '/add-match',
+      color: '#007AFF',
+    },
+    {
+      title: 'Ranking',
+      subtitle: 'Ver el ranking actual de jugadores',
+      icon: 'trophy',
+      route: '/ranking',
+      color: '#FF9500',
+    },
+    {
+      title: 'Estadísticas',
+      subtitle: 'Estadísticas detalladas por jugador',
+      icon: 'stats-chart',
+      route: '/stats',
+      color: '#34C759',
+    },
+    {
+      title: 'Historial',
+      subtitle: 'Ver todos los partidos registrados',
+      icon: 'time',
+      route: '/history',
+      color: '#FF3B30',
+    },
+  ];
 
-export default function App() {
   return (
-    <SafeAreaProvider>
-      <NavigationContainer>
-        <Tab.Navigator
-          screenOptions={({ route }) => ({
-            tabBarIcon: ({ focused, color, size }) => {
-              let iconName: string;
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Frontenis App</Text>
+        <Text style={styles.subtitle}>Gestiona tus partidos de Frontenis</Text>
+      </View>
 
-              if (route.name === 'Añadir Partido') {
-                iconName = focused ? 'add-circle' : 'add-circle-outline';
-              } else if (route.name === 'Ranking') {
-                iconName = focused ? 'trophy' : 'trophy-outline';
-              } else if (route.name === 'Estadísticas') {
-                iconName = focused ? 'stats-chart' : 'stats-chart-outline';
-              } else if (route.name === 'Historial') {
-                iconName = focused ? 'time' : 'time-outline';
-              } else {
-                iconName = 'help-circle-outline';
-              }
+      <View style={styles.menuContainer}>
+        {menuItems.map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={[styles.menuItem, { borderLeftColor: item.color }]}
+            onPress={() => router.push(item.route as any)}
+          >
+            <View style={[styles.iconContainer, { backgroundColor: item.color }]}>
+              <Ionicons name={item.icon as any} size={24} color="white" />
+            </View>
+            <View style={styles.textContainer}>
+              <Text style={styles.menuTitle}>{item.title}</Text>
+              <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#ccc" />
+          </TouchableOpacity>
+        ))}
+      </View>
 
-              return <Ionicons name={iconName as any} size={size} color={color} />;
-            },
-            tabBarActiveTintColor: '#007AFF',
-            tabBarInactiveTintColor: 'gray',
-            tabBarStyle: {
-              backgroundColor: '#f8f9fa',
-              borderTopWidth: 1,
-              borderTopColor: '#e9ecef',
-              paddingBottom: 5,
-              height: 60,
-            },
-            headerStyle: {
-              backgroundColor: '#007AFF',
-            },
-            headerTintColor: '#fff',
-            headerTitleStyle: {
-              fontWeight: 'bold',
-            },
-          })}
-        >
-          <Tab.Screen 
-            name="Añadir Partido" 
-            component={AddMatchScreen}
-            options={{ title: 'Nuevo Partido' }}
-          />
-          <Tab.Screen 
-            name="Ranking" 
-            component={RankingScreen}
-            options={{ title: 'Ranking' }}
-          />
-          <Tab.Screen 
-            name="Estadísticas" 
-            component={StatsScreen}
-            options={{ title: 'Estadísticas' }}
-          />
-          <Tab.Screen 
-            name="Historial" 
-            component={HistoryScreen}
-            options={{ title: 'Historial de Partidos' }}
-          />
-        </Tab.Navigator>
-      </NavigationContainer>
-    </SafeAreaProvider>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
+          ¡Registra tus partidos y sigue tu progreso!
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -84,5 +77,76 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  header: {
+    alignItems: 'center',
+    paddingVertical: 30,
+    backgroundColor: 'white',
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 5,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#666',
+  },
+  menuContainer: {
+    paddingHorizontal: 20,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 15,
+    borderLeftWidth: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  iconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  textContainer: {
+    flex: 1,
+  },
+  menuTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 3,
+  },
+  menuSubtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 40,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 16,
+    color: '#999',
+    fontStyle: 'italic',
   },
 });
