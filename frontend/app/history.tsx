@@ -118,7 +118,7 @@ export default function HistoryScreen() {
               color="#007AFF" 
             />
             <Text style={styles.matchTypeText}>
-              {item.is_singles ? 'Individual' : 'Dobles'}
+              {item.is_singles ? 'Single' : 'Dobles'}
             </Text>
           </View>
           <Text style={styles.matchDate}>
