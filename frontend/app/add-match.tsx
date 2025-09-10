@@ -795,6 +795,12 @@ const styles = StyleSheet.create({
   dropdownContainer: {
     marginBottom: 10,
   },
+  dropdownLabel: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#333',
+    marginBottom: 10,
+  },
   dropdown: {
     borderWidth: 1,
     borderColor: '#ddd',
