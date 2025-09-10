@@ -823,13 +823,19 @@ const styles = StyleSheet.create({
   },
   deleteItemName: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#333',
+  },
+  deleteItemFullName: {
+    fontSize: 12,
+    color: '#666',
+    fontStyle: 'italic',
+    marginTop: 2,
   },
   deleteItemStats: {
     fontSize: 12,
     color: '#666',
-    marginTop: 2,
+    marginTop: 4,
   },
   deleteItemButton: {
     padding: 8,
