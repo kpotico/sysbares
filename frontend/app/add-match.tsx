@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Switch,
   Image,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -21,6 +22,7 @@ const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface MatchData {
   is_singles: boolean;
+  match_type: string;
   player1_name: string;
   player2_name: string;
   team1_player1_name: string;
@@ -33,6 +35,19 @@ interface MatchData {
   team2_score: number | null;
   winner: string;
   photo_base64: string | null;
+  created_by: string;
+}
+
+interface PlayerSearchResult {
+  name: string;
+  alias?: string;
+  display_name: string;
+}
+
+interface NewPlayerModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onPlayerCreated: (playerName: string) => void;
 }
 
 export default function AddMatchScreen() {
