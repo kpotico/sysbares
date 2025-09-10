@@ -60,6 +60,11 @@ const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
       return;
     }
 
+    if (!playerAlias.trim()) {
+      Alert.alert('Error', 'El alias del jugador es requerido');
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players`, {
@@ -67,12 +72,12 @@ const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: playerName.trim(),
-          alias: playerAlias.trim() || null
+          alias: playerAlias.trim()
         }),
       });
 
       if (response.ok) {
-        onPlayerCreated(playerName.trim());
+        onPlayerCreated(playerAlias.trim()); // Usar alias en lugar de nombre
         setPlayerName('');
         setPlayerAlias('');
         onClose();
