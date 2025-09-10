@@ -119,6 +119,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ TESTED: POST /api/players working correctly. Successfully created 6 test players with Spanish names (Carlos Mendoza, María García, José Rodríguez, Ana Martínez, Luis Fernández, Carmen López). Proper UUID generation, duplicate prevention, and JSON response format confirmed."
+        - working: true
+          agent: "testing"
+          comment: "✅ CRITICAL BUG FIXED: Player registration now requires alias field as expected. Backward compatibility maintained for existing players with null aliases. New players must have both name and alias fields."
 
   - task: "API endpoint para registrar partidos"
     implemented: true
@@ -149,6 +152,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ TESTED: GET /api/ranking working correctly. Returns properly sorted ranking by points (descending). Verified ranking points system: 1 point per victory. Top players: Carlos Mendoza and María García both have 2 points with 66.7% win rate. Ranking positions and win percentages calculated accurately."
+        - working: true
+          agent: "testing"
+          comment: "✅ CRITICAL BUG FIXED: Ranking endpoint was returning 500 errors due to null alias handling. Fixed backward compatibility - players without alias now show their name as display_name. Endpoint now returns 200 OK with 19 players properly ranked."
 
   - task: "API endpoint para estadísticas de jugadores"
     implemented: true
@@ -179,6 +185,21 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ TESTED: GET /api/matches working correctly. Successfully retrieves all matches in chronological order (most recent first). Tested with 3 matches including singles, doubles, and photo uploads. All match data properly stored and retrieved with correct format."
+
+  - task: "API endpoint para búsqueda de jugadores"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL BUG FOUND: Player search endpoint returning 500 errors due to null alias handling in PlayerSearchResult model"
+        - working: true
+          agent: "testing"
+          comment: "✅ CRITICAL BUG FIXED: Player search endpoint was returning 500 errors because PlayerSearchResult model expected string alias but some players had null aliases. Fixed backward compatibility using 'or' operator instead of get() with fallback. Now returns 200 OK with 19 players, properly handling mixed alias data."
 
 frontend:
   - task: "Pantalla principal con navegación"
