@@ -41,7 +41,7 @@ class UserCreate(BaseModel):
 class Player(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
-    alias: str  # Ahora es obligatorio
+    alias: Optional[str] = None  # Volver a hacerlo opcional para compatibilidad
     matches_played: int = 0
     matches_won: int = 0
     matches_lost: int = 0
@@ -54,7 +54,7 @@ class Player(BaseModel):
 
 class PlayerCreate(BaseModel):
     name: str
-    alias: str  # Ahora es obligatorio
+    alias: str  # Requerido para crear nuevos jugadores
 
 class PlayerUpdate(BaseModel):
     name: Optional[str] = None
@@ -62,7 +62,7 @@ class PlayerUpdate(BaseModel):
 
 class PlayerSearchResult(BaseModel):
     name: str
-    alias: str  # Ahora es obligatorio
+    alias: str  # Requerido en respuesta
     display_name: str  # Para mostrar en dropdown (será el alias)
 
 class Match(BaseModel):
