@@ -695,7 +695,11 @@ export default function AddMatchScreen() {
             {/* Photo Section */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Foto del Partido (Opcional)</Text>
-              <TouchableOpacity style={styles.photoButton} onPress={showImagePicker}>
+              <TouchableOpacity 
+                style={styles.photoButton} 
+                onPress={showImagePicker}
+                activeOpacity={0.7}
+              >
                 <Ionicons name="camera" size={24} color="#007AFF" />
                 <Text style={styles.photoButtonText}>
                   {matchData.photo_base64 ? 'Cambiar Foto' : 'Agregar Foto'}
@@ -711,6 +715,7 @@ export default function AddMatchScreen() {
                   <TouchableOpacity
                     style={styles.removeImageButton}
                     onPress={() => setMatchData(prev => ({...prev, photo_base64: null}))}
+                    activeOpacity={0.7}
                   >
                     <Ionicons name="close-circle" size={24} color="#ff3b30" />
                   </TouchableOpacity>
