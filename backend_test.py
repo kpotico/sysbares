@@ -53,35 +53,34 @@ class FrontenisAPITester:
     def test_create_players(self):
         """Test POST /api/players - Create multiple test players"""
         test_players = [
-            "Carlos Mendoza",
-            "María García", 
-            "José Rodríguez",
-            "Ana Martínez",
-            "Luis Fernández",
-            "Carmen López"
+            {"name": "Carlos Mendoza", "alias": "CarlosM"},
+            {"name": "María García", "alias": "MariaG"}, 
+            {"name": "José Rodríguez", "alias": "JoseR"},
+            {"name": "Ana Martínez", "alias": "AnaM"},
+            {"name": "Luis Fernández", "alias": "LuisF"},
+            {"name": "Carmen López", "alias": "CarmenL"}
         ]
         
         created_players = []
-        for player_name in test_players:
+        for player_data in test_players:
             try:
-                payload = {"name": player_name}
-                response = self.session.post(f"{self.base_url}/players", json=payload)
+                response = self.session.post(f"{self.base_url}/players", json=player_data)
                 
                 if response.status_code == 200:
                     data = response.json()
-                    if data.get("name") == player_name and "id" in data:
-                        created_players.append(player_name)
-                        self.log_test(f"Create Player - {player_name}", True, f"Player created successfully with ID: {data['id']}")
+                    if data.get("name") == player_data["name"] and "id" in data:
+                        created_players.append(player_data["name"])
+                        self.log_test(f"Create Player - {player_data['name']}", True, f"Player created successfully with alias: {data['alias']}")
                     else:
-                        self.log_test(f"Create Player - {player_name}", False, f"Invalid response format: {data}")
+                        self.log_test(f"Create Player - {player_data['name']}", False, f"Invalid response format: {data}")
                 elif response.status_code == 400 and "already exists" in response.text:
                     # Player already exists, that's fine for testing
-                    created_players.append(player_name)
-                    self.log_test(f"Create Player - {player_name}", True, "Player already exists (acceptable)")
+                    created_players.append(player_data["name"])
+                    self.log_test(f"Create Player - {player_data['name']}", True, "Player already exists (acceptable)")
                 else:
-                    self.log_test(f"Create Player - {player_name}", False, f"HTTP {response.status_code}: {response.text}")
+                    self.log_test(f"Create Player - {player_data['name']}", False, f"HTTP {response.status_code}: {response.text}")
             except Exception as e:
-                self.log_test(f"Create Player - {player_name}", False, f"Error: {str(e)}")
+                self.log_test(f"Create Player - {player_data['name']}", False, f"Error: {str(e)}")
         
         return len(created_players) >= 4  # Need at least 4 players for doubles matches
     
