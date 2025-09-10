@@ -425,47 +425,110 @@ export default function AdminScreen() {
             
             <TouchableOpacity
               style={styles.dangerButton}
-              onPress={() => {
-                Alert.alert(
-                  'Función en Desarrollo',
-                  'La función de eliminar jugadores estará disponible pronto.\n\nPor ahora puedes:\n• Ver todos los jugadores en Estadísticas\n• Crear nuevos usuarios\n• Gestionar partidos',
-                  [{ text: 'OK' }]
-                );
-              }}
+              onPress={() => setShowDeletePlayers(!showDeletePlayers)}
             >
               <Ionicons name="trash" size={20} color="#ff3b30" />
-              <Text style={styles.dangerButtonText}>Eliminar Jugadores</Text>
+              <Text style={styles.dangerButtonText}>
+                {showDeletePlayers ? 'Ocultar' : 'Eliminar'} Jugadores ({players.length})
+              </Text>
+              <Ionicons 
+                name={showDeletePlayers ? "chevron-up" : "chevron-down"} 
+                size={20} 
+                color="#ff3b30" 
+              />
             </TouchableOpacity>
+
+            {showDeletePlayers && (
+              <View style={styles.deleteSection}>
+                <Text style={styles.deleteSectionTitle}>Selecciona jugadores para eliminar:</Text>
+                <FlatList
+                  data={players}
+                  keyExtractor={(item) => item.id}
+                  renderItem={({ item }) => (
+                    <View style={styles.deleteItem}>
+                      <View style={styles.deleteItemInfo}>
+                        <Text style={styles.deleteItemName}>{item.alias}</Text>
+                        <Text style={styles.deleteItemStats}>
+                          {item.matches_played} partidos - {item.ranking_points} pts
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.deleteItemButton}
+                        onPress={() => deletePlayer(item.id, item.alias)}
+                      >
+                        <Ionicons name="trash" size={18} color="#ff3b30" />
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                  scrollEnabled={false}
+                  ListEmptyComponent={
+                    <Text style={styles.emptyText}>No hay jugadores para eliminar</Text>
+                  }
+                />
+              </View>
+            )}
 
             <TouchableOpacity
               style={styles.dangerButton}
-              onPress={() => {
-                Alert.alert(
-                  'Función en Desarrollo',
-                  'La función de eliminar partidos estará disponible pronto.\n\nPor ahora puedes:\n• Ver todos los partidos en Historial\n• Crear nuevos partidos\n• Ver estadísticas completas',
-                  [{ text: 'OK' }]
-                );
-              }}
+              onPress={() => setShowDeleteMatches(!showDeleteMatches)}
             >
               <Ionicons name="trash" size={20} color="#ff3b30" />
-              <Text style={styles.dangerButtonText}>Eliminar Partidos</Text>
+              <Text style={styles.dangerButtonText}>
+                {showDeleteMatches ? 'Ocultar' : 'Eliminar'} Partidos ({matches.length})
+              </Text>
+              <Ionicons 
+                name={showDeleteMatches ? "chevron-up" : "chevron-down"} 
+                size={20} 
+                color="#ff3b30" 
+              />
             </TouchableOpacity>
+
+            {showDeleteMatches && (
+              <View style={styles.deleteSection}>
+                <Text style={styles.deleteSectionTitle}>Selecciona partidos para eliminar:</Text>
+                <FlatList
+                  data={matches.slice(0, 10)} // Solo mostrar los últimos 10 para evitar overflow
+                  keyExtractor={(item) => item.id}
+                  renderItem={({ item }) => (
+                    <View style={styles.deleteItem}>
+                      <View style={styles.deleteItemInfo}>
+                        <Text style={styles.deleteItemName}>
+                          {item.is_singles 
+                            ? `${item.player1_name} vs ${item.player2_name}`
+                            : `${item.team1_player1_name} & ${item.team1_player2_name} vs ${item.team2_player1_name} & ${item.team2_player2_name}`
+                          }
+                        </Text>
+                        <Text style={styles.deleteItemStats}>
+                          {new Date(item.date_played).toLocaleDateString('es-ES')} - Ganador: {item.winner}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.deleteItemButton}
+                        onPress={() => deleteMatch(item.id)}
+                      >
+                        <Ionicons name="trash" size={18} color="#ff3b30" />
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                  scrollEnabled={false}
+                  ListEmptyComponent={
+                    <Text style={styles.emptyText}>No hay partidos para eliminar</Text>
+                  }
+                />
+                {matches.length > 10 && (
+                  <Text style={styles.moreItemsText}>
+                    Y {matches.length - 10} partidos más...
+                  </Text>
+                )}
+              </View>
+            )}
 
             <TouchableOpacity
               style={styles.warningButton}
-              onPress={() => {
-                Alert.alert(
-                  'Restablecer Estadísticas',
-                  'Esta función permitirá restablecer todas las estadísticas del sistema.\n\n⚠️ ATENCIÓN: Esta acción será irreversible.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'En Desarrollo', style: 'destructive' }
-                  ]
-                );
-              }}
+              onPress={resetSystem}
             >
               <Ionicons name="refresh" size={20} color="#ff9500" />
-              <Text style={styles.warningButtonText}>Restablecer Sistema</Text>
+              <Text style={styles.warningButtonText}>Restablecer Sistema Completo</Text>
             </TouchableOpacity>
           </View>
 
