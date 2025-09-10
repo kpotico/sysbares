@@ -109,7 +109,8 @@ export default function StatsScreen() {
   }, [selectedPlayer]);
 
   const filteredPlayers = players.filter(player =>
-    player.name.toLowerCase().includes(searchQuery.toLowerCase())
+    (player.alias && player.alias.toLowerCase().includes(searchQuery.toLowerCase())) ||
+    (player.name && player.name.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const renderPlayerItem = ({ item }: { item: Player }) => (
