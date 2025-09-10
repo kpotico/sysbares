@@ -105,16 +105,16 @@ const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
 
           <TextInput
             style={styles.modalInput}
-            placeholder="Nombre del jugador *"
-            value={playerName}
-            onChangeText={setPlayerName}
+            placeholder="Alias/Apodo del jugador *"
+            value={playerAlias}
+            onChangeText={setPlayerAlias}
           />
           
           <TextInput
             style={styles.modalInput}
-            placeholder="Alias/Apodo (opcional)"
-            value={playerAlias}
-            onChangeText={setPlayerAlias}
+            placeholder="Nombre completo del jugador *"
+            value={playerName}
+            onChangeText={setPlayerName}
           />
 
           <View style={styles.modalButtons}>
