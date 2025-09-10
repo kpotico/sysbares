@@ -23,6 +23,33 @@ interface User {
   created_at: string;
 }
 
+interface Player {
+  id: string;
+  name: string;
+  alias: string;
+  matches_played: number;
+  matches_won: number;
+  matches_lost: number;
+  ranking_points: number;
+}
+
+interface Match {
+  id: string;
+  is_singles: boolean;
+  player1_name?: string;
+  player2_name?: string;
+  team1_player1_name?: string;
+  team1_player2_name?: string;
+  team2_player1_name?: string;
+  team2_player2_name?: string;
+  player1_score?: number;
+  player2_score?: number;
+  team1_score?: number;
+  team2_score?: number;
+  winner: string;
+  date_played: string;
+}
+
 export default function AdminScreen() {
   const router = useRouter();
   const [currentUser] = useState('admin'); // Temporal - implementar auth real después
