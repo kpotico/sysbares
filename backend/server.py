@@ -436,6 +436,33 @@ async def get_all_matches():
     matches = await db.matches.find().sort("date_played", -1).to_list(1000)
     return [Match(**match) for match in matches]
 
+@api_router.get("/ranking", response_model=List[RankingEntry])
+async def get_ranking():
+    """Get current player ranking (show aliases)"""
+    players = await db.players.find().sort("ranking_points", -1).to_list(1000)
+    
+    ranking = []
+    for i, player_doc in enumerate(players):
+        player = Player(**player_doc)
+        win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
+        
+        # Handle players without alias (backward compatibility)
+        alias = getattr(player, 'alias', None) or player.name
+        
+        ranking.append(RankingEntry(
+            player_alias=alias,  # Mostrar alias o nombre si no tiene alias
+            player_name=player.name,    # Mantener nombre para referencia
+            ranking_points=player.ranking_points,
+            matches_played=player.matches_played,
+            matches_won=player.matches_won,
+            matches_lost=player.matches_lost,
+            win_percentage=win_percentage,
+            position=i + 1,
+            ranking_change=0  # Would need historical data to calculate
+        ))
+    
+    return ranking
+
 @api_router.delete("/matches/{match_id}")
 async def delete_match(match_id: str, deleted_by: str):
     """Delete a match (Admin only)"""
