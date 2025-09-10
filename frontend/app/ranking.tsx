@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface RankingEntry {
+  player_alias: string;
   player_name: string;
   ranking_points: number;
   matches_played: number;
