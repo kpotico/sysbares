@@ -2,6 +2,7 @@
 """
 Comprehensive Backend API Tests for Frontenis App
 Tests all API endpoints with realistic Spanish player names and match scenarios
+FOCUS: Testing critical bugs with alias handling and player search
 """
 
 import requests
