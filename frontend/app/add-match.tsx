@@ -183,7 +183,7 @@ const PlayerSelector = ({
     <TouchableOpacity
       style={styles.playerItem}
       onPress={() => {
-        onPlayerSelect(item.name);
+        onPlayerSelect(item.alias); // Usar alias en lugar de name
         setIsOpen(false);
         setSearchQuery('');
       }}
