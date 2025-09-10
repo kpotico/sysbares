@@ -204,7 +204,7 @@ const PlayerSelector = ({
           styles.playerSelectorButtonText,
           !selectedPlayer && styles.playerSelectorPlaceholder
         ]}>
-          {selectedPlayer || 'Seleccionar jugador'}
+          {selectedPlayer || 'Seleccionar jugador (alias)'}
         </Text>
         <Ionicons name="chevron-down" size={20} color="#666" />
       </TouchableOpacity>
