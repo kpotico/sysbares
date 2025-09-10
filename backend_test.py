@@ -156,6 +156,7 @@ class FrontenisAPITester:
             # Create a doubles match
             match_data = {
                 "is_singles": False,
+                "match_type": "double",
                 "team1_player1_name": players[0]["name"],
                 "team1_player2_name": players[1]["name"],
                 "team2_player1_name": players[2]["name"],
