@@ -68,6 +68,7 @@ class PlayerSearchResult(BaseModel):
 class Match(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     is_singles: bool = True  # True for singles (1v1), False for doubles (2v2)
+    match_type: str = "single"  # "single" or "double"
     # Singles players
     player1_name: Optional[str] = None
     player2_name: Optional[str] = None
@@ -85,9 +86,13 @@ class Match(BaseModel):
     winner: str  # Name(s) of winner(s)
     photo_base64: Optional[str] = None  # Optional match photo in base64
     date_played: datetime = Field(default_factory=datetime.utcnow)
+    created_by: Optional[str] = None  # Username who created the match
+    modified_at: Optional[datetime] = None
+    modified_by: Optional[str] = None  # Username who modified
 
 class MatchCreate(BaseModel):
     is_singles: bool = True
+    match_type: str = "single"  # "single" or "double"
     # Singles players
     player1_name: Optional[str] = None
     player2_name: Optional[str] = None
@@ -103,6 +108,16 @@ class MatchCreate(BaseModel):
     team2_score: Optional[int] = None
     winner: str
     photo_base64: Optional[str] = None
+    created_by: Optional[str] = "user"  # Default user
+
+class MatchUpdate(BaseModel):
+    player1_score: Optional[int] = None
+    player2_score: Optional[int] = None
+    team1_score: Optional[int] = None
+    team2_score: Optional[int] = None
+    winner: Optional[str] = None
+    photo_base64: Optional[str] = None
+    modified_by: str  # Required for modifications
 
 class PlayerStats(BaseModel):
     player: Player
