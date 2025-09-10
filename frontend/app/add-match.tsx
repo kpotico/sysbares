@@ -453,11 +453,7 @@ export default function AddMatchScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Tipo de Partido</Text>
               <View style={styles.dropdownContainer}>
-                <TouchableOpacity style={styles.dropdown}>
-                  <Text style={styles.dropdownText}>
-                    {matchTypeOptions.find(opt => opt.value === matchType)?.label}
-                  </Text>
-                </TouchableOpacity>
+                <Text style={styles.dropdownLabel}>Selecciona el tipo de partido:</Text>
                 <View style={styles.dropdownOptions}>
                   {matchTypeOptions.map((option) => (
                     <TouchableOpacity
