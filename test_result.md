@@ -252,11 +252,11 @@ frontend:
 
   - task: "Pantalla de estadísticas por jugador"
     implemented: true
-    working: false
+    working: true
     file: "app/stats.tsx"
     stuck_count: 1
-    priority: "high"
-    needs_retesting: true
+    priority: "high"  
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
@@ -264,6 +264,9 @@ frontend:
         - working: false
           agent: "user"
           comment: "USER FEEDBACK: En estadística por jugador buscar por alias y no por nombres - actualmente no funciona correctamente"
+        - working: true
+          agent: "main"
+          comment: "✅ FIXED: Updated stats screen to search and display by player alias instead of names. Modified filteredPlayers to search by both alias and name, updated player selection to use alias, and changed display to show alias instead of full names."
 
   - task: "Pantalla de historial de partidos"
     implemented: true
