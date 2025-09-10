@@ -239,10 +239,13 @@ async def search_players(q: str = ""):
     # Format for dropdown display (mostrar solo alias)
     results = []
     for player in players:
+        # Handle players without alias (backward compatibility)
+        alias = player.get("alias", player.get("name", "Unknown"))
+        
         results.append(PlayerSearchResult(
             name=player["name"],
-            alias=player["alias"],
-            display_name=player["alias"]  # Solo mostrar el alias
+            alias=alias,
+            display_name=alias  # Solo mostrar el alias
         ))
     
     return results
