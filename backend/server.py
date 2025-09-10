@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,9 +6,11 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime
+from bson import ObjectId
+import base64
 
 
 ROOT_DIR = Path(__file__).parent
@@ -25,32 +27,248 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
-# Define Models
-class StatusCheck(BaseModel):
+# Pydantic Models
+class Player(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    name: str
+    matches_played: int = 0
+    matches_won: int = 0
+    matches_lost: int = 0
+    total_points: int = 0  # Total points scored across all matches
+    total_points_conceded: int = 0  # Total points conceded
+    ranking_points: int = 0  # Points for ranking (1 per victory)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class PlayerCreate(BaseModel):
+    name: str
 
-# Add your routes to the router instead of directly to app
+class Match(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    is_singles: bool = True  # True for singles (1v1), False for doubles (2v2)
+    # Singles players
+    player1_name: Optional[str] = None
+    player2_name: Optional[str] = None
+    # Doubles players
+    team1_player1_name: Optional[str] = None
+    team1_player2_name: Optional[str] = None
+    team2_player1_name: Optional[str] = None
+    team2_player2_name: Optional[str] = None
+    # Scores
+    player1_score: Optional[int] = None  # For singles
+    player2_score: Optional[int] = None  # For singles
+    team1_score: Optional[int] = None    # For doubles
+    team2_score: Optional[int] = None    # For doubles
+    # Winner info
+    winner: str  # Name(s) of winner(s)
+    photo_base64: Optional[str] = None  # Optional match photo in base64
+    date_played: datetime = Field(default_factory=datetime.utcnow)
+
+class MatchCreate(BaseModel):
+    is_singles: bool = True
+    # Singles players
+    player1_name: Optional[str] = None
+    player2_name: Optional[str] = None
+    # Doubles players
+    team1_player1_name: Optional[str] = None
+    team1_player2_name: Optional[str] = None
+    team2_player1_name: Optional[str] = None
+    team2_player2_name: Optional[str] = None
+    # Scores
+    player1_score: Optional[int] = None
+    player2_score: Optional[int] = None
+    team1_score: Optional[int] = None
+    team2_score: Optional[int] = None
+    winner: str
+    photo_base64: Optional[str] = None
+
+class PlayerStats(BaseModel):
+    player: Player
+    recent_matches: List[Match]
+    win_percentage: float
+    average_points_per_match: float
+    ranking_position: int
+    ranking_change: int  # Positive for up, negative for down, 0 for no change
+
+class RankingEntry(BaseModel):
+    player_name: str
+    ranking_points: int
+    matches_played: int
+    matches_won: int
+    matches_lost: int
+    win_percentage: float
+    position: int
+    ranking_change: int
+
+# Helper functions
+async def get_or_create_player(name: str) -> Player:
+    """Get existing player or create new one"""
+    existing_player = await db.players.find_one({"name": name})
+    if existing_player:
+        return Player(**existing_player)
+    
+    new_player = Player(name=name)
+    await db.players.insert_one(new_player.dict())
+    return new_player
+
+async def update_player_stats(player_name: str, won: bool, points_scored: int, points_conceded: int):
+    """Update player statistics after a match"""
+    player = await get_or_create_player(player_name)
+    
+    update_data = {
+        "matches_played": player.matches_played + 1,
+        "total_points": player.total_points + points_scored,
+        "total_points_conceded": player.total_points_conceded + points_conceded
+    }
+    
+    if won:
+        update_data["matches_won"] = player.matches_won + 1
+        update_data["ranking_points"] = player.ranking_points + 1
+    else:
+        update_data["matches_lost"] = player.matches_lost + 1
+    
+    await db.players.update_one(
+        {"name": player_name},
+        {"$set": update_data}
+    )
+
+# API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Frontenis App API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+@api_router.post("/players", response_model=Player)
+async def create_player(player_data: PlayerCreate):
+    """Create a new player"""
+    existing_player = await db.players.find_one({"name": player_data.name})
+    if existing_player:
+        raise HTTPException(status_code=400, detail="Player already exists")
+    
+    new_player = Player(name=player_data.name)
+    await db.players.insert_one(new_player.dict())
+    return new_player
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+@api_router.get("/players", response_model=List[Player])
+async def get_all_players():
+    """Get all players"""
+    players = await db.players.find().to_list(1000)
+    return [Player(**player) for player in players]
+
+@api_router.get("/players/{player_name}/stats", response_model=PlayerStats)
+async def get_player_stats(player_name: str):
+    """Get detailed statistics for a specific player"""
+    player_doc = await db.players.find_one({"name": player_name})
+    if not player_doc:
+        raise HTTPException(status_code=404, detail="Player not found")
+    
+    player = Player(**player_doc)
+    
+    # Get recent matches (last 10)
+    recent_matches_cursor = db.matches.find({
+        "$or": [
+            {"player1_name": player_name},
+            {"player2_name": player_name},
+            {"team1_player1_name": player_name},
+            {"team1_player2_name": player_name},
+            {"team2_player1_name": player_name},
+            {"team2_player2_name": player_name}
+        ]
+    }).sort("date_played", -1).limit(10)
+    
+    recent_matches = await recent_matches_cursor.to_list(10)
+    recent_matches = [Match(**match) for match in recent_matches]
+    
+    # Calculate win percentage
+    win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
+    
+    # Calculate average points per match
+    avg_points = (player.total_points / player.matches_played) if player.matches_played > 0 else 0
+    
+    # Get current ranking position
+    all_players = await db.players.find().sort("ranking_points", -1).to_list(1000)
+    ranking_position = next((i + 1 for i, p in enumerate(all_players) if p["name"] == player_name), 0)
+    
+    # For now, ranking change is 0 (we'd need historical data to calculate this)
+    ranking_change = 0
+    
+    return PlayerStats(
+        player=player,
+        recent_matches=recent_matches,
+        win_percentage=win_percentage,
+        average_points_per_match=avg_points,
+        ranking_position=ranking_position,
+        ranking_change=ranking_change
+    )
+
+@api_router.post("/matches", response_model=Match)
+async def create_match(match_data: MatchCreate):
+    """Create a new match and update player statistics"""
+    new_match = Match(**match_data.dict())
+    await db.matches.insert_one(new_match.dict())
+    
+    # Update player statistics based on match type
+    if match_data.is_singles:
+        # Singles match
+        if not all([match_data.player1_name, match_data.player2_name, 
+                   match_data.player1_score is not None, match_data.player2_score is not None]):
+            raise HTTPException(status_code=400, detail="Missing required fields for singles match")
+        
+        player1_won = match_data.winner == match_data.player1_name
+        player2_won = match_data.winner == match_data.player2_name
+        
+        await update_player_stats(match_data.player1_name, player1_won, 
+                                match_data.player1_score, match_data.player2_score)
+        await update_player_stats(match_data.player2_name, player2_won, 
+                                match_data.player2_score, match_data.player1_score)
+    else:
+        # Doubles match
+        if not all([match_data.team1_player1_name, match_data.team1_player2_name,
+                   match_data.team2_player1_name, match_data.team2_player2_name,
+                   match_data.team1_score is not None, match_data.team2_score is not None]):
+            raise HTTPException(status_code=400, detail="Missing required fields for doubles match")
+        
+        team1_won = match_data.winner in [match_data.team1_player1_name, match_data.team1_player2_name]
+        team2_won = not team1_won
+        
+        # Update stats for all 4 players
+        await update_player_stats(match_data.team1_player1_name, team1_won, 
+                                match_data.team1_score, match_data.team2_score)
+        await update_player_stats(match_data.team1_player2_name, team1_won, 
+                                match_data.team1_score, match_data.team2_score)
+        await update_player_stats(match_data.team2_player1_name, team2_won, 
+                                match_data.team2_score, match_data.team1_score)
+        await update_player_stats(match_data.team2_player2_name, team2_won, 
+                                match_data.team2_score, match_data.team1_score)
+    
+    return new_match
+
+@api_router.get("/matches", response_model=List[Match])
+async def get_all_matches():
+    """Get all matches ordered by date (most recent first)"""
+    matches = await db.matches.find().sort("date_played", -1).to_list(1000)
+    return [Match(**match) for match in matches]
+
+@api_router.get("/ranking", response_model=List[RankingEntry])
+async def get_ranking():
+    """Get current player ranking"""
+    players = await db.players.find().sort("ranking_points", -1).to_list(1000)
+    
+    ranking = []
+    for i, player_doc in enumerate(players):
+        player = Player(**player_doc)
+        win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
+        
+        ranking.append(RankingEntry(
+            player_name=player.name,
+            ranking_points=player.ranking_points,
+            matches_played=player.matches_played,
+            matches_won=player.matches_won,
+            matches_lost=player.matches_lost,
+            win_percentage=win_percentage,
+            position=i + 1,
+            ranking_change=0  # Would need historical data to calculate
+        ))
+    
+    return ranking
 
 # Include the router in the main app
 app.include_router(api_router)
