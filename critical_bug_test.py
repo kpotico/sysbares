@@ -17,7 +17,7 @@ from datetime import datetime
 import sys
 
 # Get backend URL from frontend .env file
-BACKEND_URL = "https://doubles-league.preview.emergentagent.com/api"
+BACKEND_URL = "https://frontenis-scores.preview.emergentagent.com/api"
 
 class CriticalBugTester:
     def __init__(self):
