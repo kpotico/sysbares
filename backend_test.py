@@ -636,6 +636,9 @@ class FrontenisAPITester:
         # Test 8: Error handling
         self.test_error_handling()
         
+        # Test 9: RESET SYSTEM - Test the new reset endpoint
+        self.test_reset_system()
+        
         # Summary
         print("\n" + "=" * 60)
         print("📊 TEST SUMMARY")
