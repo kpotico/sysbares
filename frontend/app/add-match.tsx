@@ -55,13 +55,13 @@ const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
   const [loading, setLoading] = useState(false);
 
   const handleCreatePlayer = async () => {
-    if (!playerName.trim()) {
-      Alert.alert('Error', 'El nombre del jugador es requerido');
+    if (!playerAlias.trim()) {
+      Alert.alert('Error', 'El alias del jugador es requerido');
       return;
     }
 
-    if (!playerAlias.trim()) {
-      Alert.alert('Error', 'El alias del jugador es requerido');
+    if (!playerName.trim()) {
+      Alert.alert('Error', 'El nombre completo del jugador es requerido');
       return;
     }
 
@@ -77,7 +77,9 @@ const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
       });
 
       if (response.ok) {
-        onPlayerCreated(playerAlias.trim()); // Usar alias en lugar de nombre
+        const createdPlayer = await response.json();
+        Alert.alert('Éxito', `Jugador "${createdPlayer.alias}" registrado correctamente`);
+        onPlayerCreated(createdPlayer.alias); // Usar alias del jugador creado
         setPlayerName('');
         setPlayerAlias('');
         onClose();
@@ -87,6 +89,7 @@ const NewPlayerModal = ({ visible, onClose, onPlayerCreated }: {
       }
     } catch (error) {
       Alert.alert('Error', 'No se pudo conectar con el servidor');
+      console.error('Error creating player:', error);
     } finally {
       setLoading(false);
     }
