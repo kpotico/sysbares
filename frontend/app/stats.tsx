@@ -19,6 +19,7 @@ const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 interface Player {
   id: string;
   name: string;
+  alias: string;
   matches_played: number;
   matches_won: number;
   matches_lost: number;
