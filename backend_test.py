@@ -414,6 +414,145 @@ class FrontenisAPITester:
         except Exception as e:
             self.log_test("Players Data Check", False, f"Error: {str(e)}")
 
+    def test_reset_system(self):
+        """Test POST /api/reset-system - Complete system reset functionality"""
+        print("\n🔄 TESTING SYSTEM RESET FUNCTIONALITY")
+        print("=" * 50)
+        
+        # Step 1: Check current records count before reset
+        try:
+            # Get current players count
+            players_response = self.session.get(f"{self.base_url}/players")
+            players_count_before = 0
+            if players_response.status_code == 200:
+                players_data = players_response.json()
+                players_count_before = len(players_data) if isinstance(players_data, list) else 0
+                self.log_test("Pre-Reset Players Count", True, f"Found {players_count_before} players before reset")
+            else:
+                self.log_test("Pre-Reset Players Count", False, f"Failed to get players: HTTP {players_response.status_code}")
+                
+            # Get current matches count
+            matches_response = self.session.get(f"{self.base_url}/matches")
+            matches_count_before = 0
+            if matches_response.status_code == 200:
+                matches_data = matches_response.json()
+                matches_count_before = len(matches_data) if isinstance(matches_data, list) else 0
+                self.log_test("Pre-Reset Matches Count", True, f"Found {matches_count_before} matches before reset")
+            else:
+                self.log_test("Pre-Reset Matches Count", False, f"Failed to get matches: HTTP {matches_response.status_code}")
+                
+            # Get current ranking count
+            ranking_response = self.session.get(f"{self.base_url}/ranking")
+            ranking_count_before = 0
+            if ranking_response.status_code == 200:
+                ranking_data = ranking_response.json()
+                ranking_count_before = len(ranking_data) if isinstance(ranking_data, list) else 0
+                self.log_test("Pre-Reset Ranking Count", True, f"Found {ranking_count_before} players in ranking before reset")
+            else:
+                self.log_test("Pre-Reset Ranking Count", False, f"Failed to get ranking: HTTP {ranking_response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Pre-Reset Data Check", False, f"Error checking pre-reset data: {str(e)}")
+            return False
+        
+        # Step 2: Call the reset-system endpoint
+        try:
+            reset_response = self.session.post(f"{self.base_url}/reset-system")
+            
+            if reset_response.status_code == 200:
+                reset_data = reset_response.json()
+                
+                # Verify response format
+                if "message" in reset_data and "deleted" in reset_data:
+                    deleted_counts = reset_data["deleted"]
+                    
+                    # Check if deletion counts are provided
+                    if all(key in deleted_counts for key in ["players", "matches", "ranking_history"]):
+                        self.log_test("Reset System - Response Format", True, 
+                                    f"Reset successful: {deleted_counts['players']} players, {deleted_counts['matches']} matches, {deleted_counts['ranking_history']} ranking history deleted")
+                        
+                        # Verify the counts match what we found before
+                        if deleted_counts["players"] == players_count_before and deleted_counts["matches"] == matches_count_before:
+                            self.log_test("Reset System - Deletion Counts", True, "Deletion counts match pre-reset data")
+                        else:
+                            self.log_test("Reset System - Deletion Counts", False, 
+                                        f"Count mismatch: expected {players_count_before} players, {matches_count_before} matches, got {deleted_counts['players']}, {deleted_counts['matches']}")
+                    else:
+                        self.log_test("Reset System - Response Format", False, f"Missing deletion count fields: {deleted_counts}")
+                        return False
+                else:
+                    self.log_test("Reset System - Response Format", False, f"Invalid response format: {reset_data}")
+                    return False
+            else:
+                self.log_test("Reset System - Endpoint Call", False, f"HTTP {reset_response.status_code}: {reset_response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Reset System - Endpoint Call", False, f"Error calling reset endpoint: {str(e)}")
+            return False
+        
+        # Step 3: Verify all records were deleted
+        try:
+            # Check players are empty
+            players_after_response = self.session.get(f"{self.base_url}/players")
+            if players_after_response.status_code == 200:
+                players_after_data = players_after_response.json()
+                if isinstance(players_after_data, list) and len(players_after_data) == 0:
+                    self.log_test("Post-Reset Players Verification", True, "All players successfully deleted")
+                else:
+                    self.log_test("Post-Reset Players Verification", False, f"Players still exist: {len(players_after_data)} found")
+            else:
+                self.log_test("Post-Reset Players Verification", False, f"Failed to verify players deletion: HTTP {players_after_response.status_code}")
+            
+            # Check matches are empty
+            matches_after_response = self.session.get(f"{self.base_url}/matches")
+            if matches_after_response.status_code == 200:
+                matches_after_data = matches_after_response.json()
+                if isinstance(matches_after_data, list) and len(matches_after_data) == 0:
+                    self.log_test("Post-Reset Matches Verification", True, "All matches successfully deleted")
+                else:
+                    self.log_test("Post-Reset Matches Verification", False, f"Matches still exist: {len(matches_after_data)} found")
+            else:
+                self.log_test("Post-Reset Matches Verification", False, f"Failed to verify matches deletion: HTTP {matches_after_response.status_code}")
+            
+            # Check ranking is empty
+            ranking_after_response = self.session.get(f"{self.base_url}/ranking")
+            if ranking_after_response.status_code == 200:
+                ranking_after_data = ranking_after_response.json()
+                if isinstance(ranking_after_data, list) and len(ranking_after_data) == 0:
+                    self.log_test("Post-Reset Ranking Verification", True, "Ranking is empty as expected")
+                else:
+                    self.log_test("Post-Reset Ranking Verification", False, f"Ranking still has data: {len(ranking_after_data)} entries found")
+            else:
+                self.log_test("Post-Reset Ranking Verification", False, f"Failed to verify ranking deletion: HTTP {ranking_after_response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Post-Reset Verification", False, f"Error verifying post-reset state: {str(e)}")
+            return False
+        
+        # Step 4: Test that system still works after reset (create a test player)
+        try:
+            test_player = {
+                "name": "Test Player Post Reset",
+                "alias": "TestPostReset"
+            }
+            
+            create_response = self.session.post(f"{self.base_url}/players", json=test_player)
+            if create_response.status_code == 200:
+                create_data = create_response.json()
+                if create_data.get("name") == test_player["name"]:
+                    self.log_test("Post-Reset System Functionality", True, "System working correctly after reset - can create new players")
+                else:
+                    self.log_test("Post-Reset System Functionality", False, "Player creation returned unexpected data")
+            else:
+                self.log_test("Post-Reset System Functionality", False, f"Failed to create player after reset: HTTP {create_response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Post-Reset System Functionality", False, f"Error testing post-reset functionality: {str(e)}")
+            return False
+        
+        return True
+
     def test_error_handling(self):
         """Test API error handling"""
         error_tests = []
