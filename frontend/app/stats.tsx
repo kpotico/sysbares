@@ -117,22 +117,22 @@ export default function StatsScreen() {
     <TouchableOpacity
       style={[
         styles.playerItem,
-        selectedPlayer === item.name && styles.selectedPlayerItem
+        selectedPlayer === (item.alias || item.name) && styles.selectedPlayerItem
       ]}
-      onPress={() => setSelectedPlayer(item.name)}
+      onPress={() => setSelectedPlayer(item.alias || item.name)}
     >
       <View style={styles.playerInfo}>
         <Text style={[
           styles.playerName,
-          selectedPlayer === item.name && styles.selectedPlayerName
+          selectedPlayer === (item.alias || item.name) && styles.selectedPlayerName
         ]}>
-          {item.name}
+          {item.alias || item.name}
         </Text>
         <Text style={styles.playerQuickStats}>
           {item.matches_won}V - {item.matches_lost}D ({item.matches_played} partidos)
         </Text>
       </View>
-      {selectedPlayer === item.name && (
+      {selectedPlayer === (item.alias || item.name) && (
         <Ionicons name="checkmark-circle" size={24} color="#007AFF" />
       )}
     </TouchableOpacity>
