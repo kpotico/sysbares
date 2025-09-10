@@ -287,85 +287,78 @@ export default function AddMatchScreen() {
     { label: 'Doble', value: 'double' },
   ];
 
-  const pickImage = async () => {
-    try {
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      
-      if (permissionResult.granted === false) {
-        Alert.alert('Permiso requerido', 'Se necesita permiso para acceder a la galería');
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.5,
-        base64: true,
-      });
-
-      if (!result.canceled && result.assets && result.assets[0]) {
-        const asset = result.assets[0];
-        if (asset.base64) {
-          setMatchData(prev => ({
-            ...prev,
-            photo_base64: asset.base64!
-          }));
-          Alert.alert('Éxito', 'Foto agregada correctamente');
-        } else {
-          Alert.alert('Error', 'No se pudo procesar la imagen');
-        }
-      }
-    } catch (error) {
-      console.error('Error picking image:', error);
-      Alert.alert('Error', 'Error al seleccionar la imagen');
-    }
-  };
-
-  const takePhoto = async () => {
-    try {
-      const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-      
-      if (permissionResult.granted === false) {
-        Alert.alert('Permiso requerido', 'Se necesita permiso para acceder a la cámara');
-        return;
-      }
-
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.5,
-        base64: true,
-      });
-
-      if (!result.canceled && result.assets && result.assets[0]) {
-        const asset = result.assets[0];
-        if (asset.base64) {
-          setMatchData(prev => ({
-            ...prev,
-            photo_base64: asset.base64!
-          }));
-          Alert.alert('Éxito', 'Foto tomada correctamente');
-        } else {
-          Alert.alert('Error', 'No se pudo procesar la imagen');
-        }
-      }
-    } catch (error) {
-      console.error('Error taking photo:', error);
-      Alert.alert('Error', 'Error al tomar la foto');
-    }
-  };
-
   const showImagePicker = () => {
     Alert.alert(
       'Seleccionar foto',
       'Elige una opción',
       [
-        { text: 'Cámara', onPress: takePhoto },
         { text: 'Galería', onPress: pickImage },
+        { text: 'Cámara', onPress: takePhoto },
         { text: 'Cancelar', style: 'cancel' },
       ]
     );
+  };
+
+  const pickImage = async () => {
+    try {
+      // Crear un input file temporal para web
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      
+      input.onchange = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const base64 = e.target.result.split(',')[1]; // Remover el prefijo data:image...
+            setMatchData(prev => ({
+              ...prev,
+              photo_base64: base64
+            }));
+            Alert.alert('Éxito', 'Foto agregada correctamente');
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+      
+      input.click();
+    } catch (error) {
+      console.error('Error picking image:', error);
+      Alert.alert('Error', 'Error al seleccionar la imagen. Intenta con la cámara o verifica los permisos.');
+    }
+  };
+
+  const takePhoto = async () => {
+    try {
+      // Intentar usar la API de la cámara del navegador
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        
+        // Crear un modal para mostrar la cámara
+        Alert.alert(
+          'Funcionalidad de Cámara',
+          'La cámara está disponible pero necesita implementación completa. Por ahora, usa la opción "Galería" para subir fotos.',
+          [{ text: 'OK' }]
+        );
+        
+        // Detener el stream
+        stream.getTracks().forEach(track => track.stop());
+      } else {
+        Alert.alert(
+          'Cámara no disponible',
+          'Tu dispositivo no soporta acceso a la cámara. Usa la opción "Galería" para subir fotos.',
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      Alert.alert(
+        'Error de Cámara',
+        'No se pudo acceder a la cámara. Usa la opción "Galería" para subir fotos.',
+        [{ text: 'OK' }]
+      );
+    }
   };
 
   const handleMatchTypeChange = (newType: string) => {
