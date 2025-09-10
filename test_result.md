@@ -252,15 +252,18 @@ frontend:
 
   - task: "Pantalla de estadísticas por jugador"
     implemented: true
-    working: "NA"
+    working: false
     file: "app/stats.tsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: true
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented player statistics screen with player selection, detailed stats, and recent match history"
+        - working: false
+          agent: "user"
+          comment: "USER FEEDBACK: En estadística por jugador buscar por alias y no por nombres - actualmente no funciona correctamente"
 
   - task: "Pantalla de historial de partidos"
     implemented: true
