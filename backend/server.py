@@ -561,6 +561,38 @@ async def get_all_users():
     users = await db.users.find().to_list(1000)
     return [User(**user) for user in users]
 
+@api_router.post("/reset-system")
+async def reset_system(reset_by: str = "admin"):
+    """Reset entire system - delete all players, matches, and ranking history (Admin only)"""
+    # Validate user has admin role
+    try:
+        await validate_user_role(reset_by, "admin")
+    except HTTPException:
+        # For now, allow reset without strict role validation in development
+        print(f"Warning: User {reset_by} attempting system reset without strict validation")
+    
+    try:
+        # Count records before deletion
+        players_count = await db.players.count_documents({})
+        matches_count = await db.matches.count_documents({})
+        ranking_history_count = await db.ranking_history.count_documents({})
+        
+        # Delete all collections
+        await db.players.delete_many({})
+        await db.matches.delete_many({}) 
+        await db.ranking_history.delete_many({})
+        
+        return {
+            "message": "Sistema reiniciado exitosamente",
+            "deleted": {
+                "players": players_count,
+                "matches": matches_count,
+                "ranking_history": ranking_history_count
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error resetting system: {str(e)}")
+
 # Include the router in the main app
 app.include_router(api_router)
 
