@@ -207,6 +207,57 @@ async def update_player_stats(player_name: str, won: bool, points_scored: int, p
 async def root():
     return {"message": "Frontenis App API"}
 
+# User Management Endpoints
+@api_router.post("/users", response_model=User)
+async def create_user(user_data: UserCreate):
+    """Create a new user"""
+    existing_user = await db.users.find_one({"username": user_data.username})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Username already exists")
+    
+    new_user = User(username=user_data.username, role=user_data.role)
+    await db.users.insert_one(new_user.dict())
+    return new_user
+
+@api_router.get("/users/{username}", response_model=User)
+async def get_user(username: str):
+    """Get user by username"""
+    user_doc = await db.users.find_one({"username": username})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    return User(**user_doc)
+
+# Player Management Endpoints
+@api_router.get("/players/search")
+async def search_players(q: str = ""):
+    """Search players by name or alias"""
+    if not q:
+        # Return all players
+        players = await db.players.find().to_list(100)
+    else:
+        # Search by name or alias (case insensitive)
+        players = await db.players.find({
+            "$or": [
+                {"name": {"$regex": q, "$options": "i"}},
+                {"alias": {"$regex": q, "$options": "i"}}
+            ]
+        }).to_list(100)
+    
+    # Format for dropdown display
+    results = []
+    for player in players:
+        display_name = player["name"]
+        if player.get("alias"):
+            display_name += f" ({player['alias']})"
+        
+        results.append(PlayerSearchResult(
+            name=player["name"],
+            alias=player.get("alias"),
+            display_name=display_name
+        ))
+    
+    return results
+
 @api_router.post("/players", response_model=Player)
 async def create_player(player_data: PlayerCreate):
     """Create a new player"""
