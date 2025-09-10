@@ -225,30 +225,23 @@ async def get_user(username: str):
 # Player Management Endpoints
 @api_router.get("/players/search")
 async def search_players(q: str = ""):
-    """Search players by name or alias"""
+    """Search players by alias"""
     if not q:
         # Return all players
         players = await db.players.find().to_list(100)
     else:
-        # Search by name or alias (case insensitive)
+        # Search by alias (case insensitive)
         players = await db.players.find({
-            "$or": [
-                {"name": {"$regex": q, "$options": "i"}},
-                {"alias": {"$regex": q, "$options": "i"}}
-            ]
+            "alias": {"$regex": q, "$options": "i"}
         }).to_list(100)
     
-    # Format for dropdown display
+    # Format for dropdown display (mostrar solo alias)
     results = []
     for player in players:
-        display_name = player["name"]
-        if player.get("alias"):
-            display_name += f" ({player['alias']})"
-        
         results.append(PlayerSearchResult(
             name=player["name"],
-            alias=player.get("alias"),
-            display_name=display_name
+            alias=player["alias"],
+            display_name=player["alias"]  # Solo mostrar el alias
         ))
     
     return results
