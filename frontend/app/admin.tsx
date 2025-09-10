@@ -796,4 +796,58 @@ const styles = StyleSheet.create({
     color: '#ff9500',
     fontWeight: '500',
   },
+  deleteSection: {
+    marginTop: 10,
+    backgroundColor: '#fef2f2',
+    borderRadius: 8,
+    padding: 10,
+  },
+  deleteSectionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#991b1b',
+    marginBottom: 10,
+  },
+  deleteItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    paddingHorizontal: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  deleteItemInfo: {
+    flex: 1,
+  },
+  deleteItemName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#333',
+  },
+  deleteItemStats: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
+  deleteItemButton: {
+    padding: 8,
+    borderRadius: 6,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ff3b30',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#999',
+    fontSize: 14,
+    paddingVertical: 10,
+  },
+  moreItemsText: {
+    textAlign: 'center',
+    color: '#666',
+    fontSize: 12,
+    fontStyle: 'italic',
+    marginTop: 10,
+  },
 });
