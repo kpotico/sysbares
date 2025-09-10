@@ -28,6 +28,16 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 # Pydantic Models
+class User(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    username: str
+    role: str = "user"  # "admin" or "user"
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class UserCreate(BaseModel):
+    username: str
+    role: str = "user"
+
 class Player(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
@@ -39,9 +49,15 @@ class Player(BaseModel):
     total_points_conceded: int = 0  # Total points conceded
     ranking_points: int = 0  # Points for ranking (1 per victory)
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    modified_at: Optional[datetime] = None
+    modified_by: Optional[str] = None  # Username who modified
 
 class PlayerCreate(BaseModel):
     name: str
+    alias: Optional[str] = None
+
+class PlayerUpdate(BaseModel):
+    name: Optional[str] = None
     alias: Optional[str] = None
 
 class PlayerSearchResult(BaseModel):
