@@ -270,8 +270,14 @@ async def create_player(player_data: PlayerCreate):
     existing_player = await db.players.find_one({"name": player_data.name})
     if existing_player:
         raise HTTPException(status_code=400, detail="Player already exists")
+
+    # Check if alias already exists
+    if player_data.alias:
+        existing_alias = await db.players.find_one({"alias": player_data.alias})
+        if existing_alias:
+            raise HTTPException(status_code=400, detail="Alias already exists")
     
-    new_player = Player(name=player_data.name)
+    new_player = Player(name=player_data.name, alias=player_data.alias)
     await db.players.insert_one(new_player.dict())
     return new_player
 
