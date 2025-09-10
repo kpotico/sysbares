@@ -324,6 +324,12 @@ async def get_player_stats(player_name: str):
 @api_router.post("/matches", response_model=Match)
 async def create_match(match_data: MatchCreate):
     """Create a new match and update player statistics"""
+    # Set match_type based on is_singles for backwards compatibility
+    if match_data.match_type == "single":
+        match_data.is_singles = True
+    else:
+        match_data.is_singles = False
+    
     new_match = Match(**match_data.dict())
     await db.matches.insert_one(new_match.dict())
     
@@ -362,6 +368,55 @@ async def create_match(match_data: MatchCreate):
                                 match_data.team2_score, match_data.team1_score)
     
     return new_match
+
+@api_router.put("/matches/{match_id}")
+async def update_match(match_id: str, match_update: MatchUpdate):
+    """Update a match (Admin only)"""
+    # Validate user has admin role
+    await validate_user_role(match_update.modified_by, "admin")
+    
+    # Find the match
+    match_doc = await db.matches.find_one({"id": match_id})
+    if not match_doc:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    # Update the match with modification info
+    update_data = {k: v for k, v in match_update.dict().items() if v is not None}
+    update_data["modified_at"] = datetime.utcnow()
+    
+    await db.matches.update_one(
+        {"id": match_id},
+        {"$set": update_data}
+    )
+    
+    # Return updated match
+    updated_match = await db.matches.find_one({"id": match_id})
+    return Match(**updated_match)
+
+@api_router.put("/players/{player_id}")
+async def update_player(player_id: str, player_update: PlayerUpdate, modified_by: str):
+    """Update a player (Admin only)"""
+    # Validate user has admin role
+    await validate_user_role(modified_by, "admin")
+    
+    # Find the player
+    player_doc = await db.players.find_one({"id": player_id})
+    if not player_doc:
+        raise HTTPException(status_code=404, detail="Player not found")
+    
+    # Update the player with modification info
+    update_data = {k: v for k, v in player_update.dict().items() if v is not None}
+    update_data["modified_at"] = datetime.utcnow()
+    update_data["modified_by"] = modified_by
+    
+    await db.players.update_one(
+        {"id": player_id},
+        {"$set": update_data}
+    )
+    
+    # Return updated player
+    updated_player = await db.players.find_one({"id": player_id})
+    return Player(**updated_player)
 
 @api_router.get("/matches", response_model=List[Match])
 async def get_all_matches():
