@@ -104,7 +104,7 @@ export default function RankingScreen() {
         </View>
 
         <View style={styles.playerInfo}>
-          <Text style={styles.playerName}>{item.player_name}</Text>
+          <Text style={styles.playerName}>{item.player_alias}</Text>
           <View style={styles.statsRow}>
             <Text style={styles.statText}>
               {item.ranking_points} pts
