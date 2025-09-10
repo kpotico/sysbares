@@ -439,10 +439,31 @@ async def get_all_matches():
     matches = await db.matches.find().sort("date_played", -1).to_list(1000)
     return [Match(**match) for match in matches]
 
+class RankingHistory(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    player_name: str
+    player_alias: str
+    position: int
+    ranking_points: int
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
 @api_router.get("/ranking", response_model=List[RankingEntry])
 async def get_ranking():
-    """Get current player ranking (show aliases)"""
+    """Get current player ranking (show aliases) with position changes"""
     players = await db.players.find().sort("ranking_points", -1).to_list(1000)
+    
+    # Get previous rankings to calculate changes
+    previous_rankings = {}
+    try:
+        prev_ranking_docs = await db.ranking_history.find().sort("timestamp", -1).limit(100).to_list(100)
+        if prev_ranking_docs:
+            # Group by player and get the most recent position for each
+            for doc in prev_ranking_docs:
+                player_name = doc.get("player_name", "")
+                if player_name not in previous_rankings:
+                    previous_rankings[player_name] = doc.get("position", 0)
+    except:
+        pass  # If collection doesn't exist, no previous data
     
     ranking = []
     for i, player_doc in enumerate(players):
@@ -452,17 +473,37 @@ async def get_ranking():
         # Handle players without alias (backward compatibility)
         alias = getattr(player, 'alias', None) or player.name
         
+        current_position = i + 1
+        previous_position = previous_rankings.get(player.name, current_position)
+        ranking_change = previous_position - current_position  # Positive means went up
+        
         ranking.append(RankingEntry(
-            player_alias=alias,  # Mostrar alias o nombre si no tiene alias
-            player_name=player.name,    # Mantener nombre para referencia
+            player_alias=alias,
+            player_name=player.name,
             ranking_points=player.ranking_points,
             matches_played=player.matches_played,
             matches_won=player.matches_won,
             matches_lost=player.matches_lost,
             win_percentage=win_percentage,
-            position=i + 1,
-            ranking_change=0  # Would need historical data to calculate
+            position=current_position,
+            ranking_change=ranking_change
         ))
+    
+    # Save current ranking to history
+    try:
+        current_rankings = []
+        for entry in ranking:
+            current_rankings.append(RankingHistory(
+                player_name=entry.player_name,
+                player_alias=entry.player_alias,
+                position=entry.position,
+                ranking_points=entry.ranking_points
+            ).dict())
+        
+        if current_rankings:
+            await db.ranking_history.insert_many(current_rankings)
+    except Exception as e:
+        print(f"Error saving ranking history: {e}")  # Don't fail the request for this
     
     return ranking
 
