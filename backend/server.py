@@ -447,7 +447,7 @@ async def get_ranking():
         win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
         
         # Handle players without alias (backward compatibility)
-        alias = getattr(player, 'alias', player.name)
+        alias = getattr(player, 'alias', None) or player.name
         
         ranking.append(RankingEntry(
             player_alias=alias,  # Mostrar alias o nombre si no tiene alias
