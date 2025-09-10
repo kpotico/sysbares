@@ -279,15 +279,30 @@ frontend:
 
   - task: "Soporte para fotos en partidos"
     implemented: true
-    working: "NA"
+    working: false
     file: "app/add-match.tsx, app/history.tsx"
-    stuck_count: 0
-    priority: "medium"
+    stuck_count: 1
+    priority: "high"
     needs_retesting: true
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Implemented photo capture/selection from camera/gallery with base64 storage and modal viewer"
+        - working: false
+          agent: "user"
+          comment: "USER FEEDBACK: La foto sigue sin funcionar - funcionalidad de adjuntar fotos a partidos no está operativa"
+
+  - task: "Pantalla de administración - botones de eliminación"
+    implemented: true
+    working: false
+    file: "app/admin.tsx"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "user"
+          comment: "USER FEEDBACK: No puedo eliminar registros desde los botones en administración - botones no funcionan desde frontend"
 
 metadata:
   created_by: "main_agent"
