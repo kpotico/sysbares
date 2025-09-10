@@ -184,7 +184,7 @@ export default function StatsScreen() {
         </View>
         
         {item.is_singles ? (
-          <Text style={styles.matchType}>Individual</Text>
+          <Text style={styles.matchType}>Single</Text>
         ) : (
           <Text style={styles.matchType}>Dobles</Text>
         )}
