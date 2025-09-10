@@ -184,9 +184,16 @@ async def validate_user_role(username: str, required_role: str = None):
 
 async def update_player_stats(player_identifier: str, won: bool, points_scored: int, points_conceded: int):
     """Update player statistics after a match (search by alias or name)"""
-    player = await find_player_by_alias(player_identifier)
-    if not player:
+    # First try to find by alias
+    player_doc = await db.players.find_one({"alias": player_identifier})
+    if not player_doc:
+        # Fallback: try to find by name
+        player_doc = await db.players.find_one({"name": player_identifier})
+    
+    if not player_doc:
         raise HTTPException(status_code=404, detail=f"Player '{player_identifier}' not found")
+    
+    player = Player(**player_doc)
     
     update_data = {
         "matches_played": player.matches_played + 1,
@@ -200,17 +207,13 @@ async def update_player_stats(player_identifier: str, won: bool, points_scored: 
     else:
         update_data["matches_lost"] = player.matches_lost + 1
     
-    # Update by both alias and name to be safe
-    if player.alias:
-        await db.players.update_one(
-            {"alias": player.alias},
-            {"$set": update_data}
-        )
-    else:
-        await db.players.update_one(
-            {"name": player.name},
-            {"$set": update_data}
-        )
+    # Update by ID to be more reliable
+    await db.players.update_one(
+        {"id": player.id},
+        {"$set": update_data}
+    )
+    
+    print(f"Updated player {player_identifier}: won={won}, new_ranking_points={update_data.get('ranking_points', player.ranking_points)}")  # Debug
 
 # API Routes
 @api_router.get("/")
