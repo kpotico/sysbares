@@ -224,24 +224,25 @@ export default function AdminScreen() {
                   style: 'destructive',
                   onPress: async () => {
                     try {
-                      // Delete all matches first
-                      for (const match of matches) {
-                        await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/matches/${match.id}?deleted_by=${currentUser}`, {
-                          method: 'DELETE',
-                        });
-                      }
+                      // Usar el nuevo endpoint de reset del sistema
+                      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/reset-system`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                      });
 
-                      // Then delete all players
-                      for (const player of players) {
-                        await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/players/${player.id}?deleted_by=${currentUser}`, {
-                          method: 'DELETE',
-                        });
+                      if (response.ok) {
+                        const result = await response.json();
+                        Alert.alert(
+                          'Sistema Restablecido', 
+                          `Todos los datos han sido eliminados correctamente:\n\n• ${result.deleted.players} jugadores\n• ${result.deleted.matches} partidos\n• ${result.deleted.ranking_history} entradas de ranking`
+                        );
+                        await fetchAllData(); // Refresh all data
+                      } else {
+                        const error = await response.json();
+                        Alert.alert('Error', error.detail || 'Error al restablecer el sistema');
                       }
-
-                      Alert.alert('Sistema Restablecido', 'Todos los datos han sido eliminados correctamente');
-                      await fetchAllData(); // Refresh all data
                     } catch (error) {
-                      Alert.alert('Error', 'Error al restablecer el sistema');
+                      Alert.alert('Error', 'No se pudo conectar con el servidor');
                       console.error('Error resetting system:', error);
                     }
                   }
