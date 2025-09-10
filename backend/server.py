@@ -415,7 +415,7 @@ async def get_all_matches():
 
 @api_router.get("/ranking", response_model=List[RankingEntry])
 async def get_ranking():
-    """Get current player ranking"""
+    """Get current player ranking (show aliases)"""
     players = await db.players.find().sort("ranking_points", -1).to_list(1000)
     
     ranking = []
@@ -424,7 +424,8 @@ async def get_ranking():
         win_percentage = (player.matches_won / player.matches_played * 100) if player.matches_played > 0 else 0
         
         ranking.append(RankingEntry(
-            player_name=player.name,
+            player_alias=player.alias,  # Mostrar alias
+            player_name=player.name,    # Mantener nombre para referencia
             ranking_points=player.ranking_points,
             matches_played=player.matches_played,
             matches_won=player.matches_won,
